@@ -76,18 +76,18 @@ This document breaks down the build of **MandarinWidget** (specified in [`docs/S
 **Goal**: Build fast, KSP-free local storage with atomic HSK seeding, level-aware pool selection with cross-list deduplication, and reactive state flows.
 
 ### Deliverables
-- [ ] `data/db/MandarinDatabaseHelper.kt`:
+- [x] `data/db/MandarinDatabaseHelper.kt`:
   - Tables: `vocab_lists`, `vocab_words` (indexed on `(list_id, level)`, `simplified`, `traditional`), `word_progress`, `widget_instances`, `widget_templates`, `pending_pins`.
   - Atomic first-launch seeding from `assets/hsk_complete.json.gz` (HSK 2.0 + HSK 3.0) + built-in templates, idempotent across restarts.
-- [ ] `data/prefs/SettingsStore.kt`:
+- [x] `data/prefs/SettingsStore.kt`:
   - `SharedPreferences`-backed JSON store for `GlobalSettings` exposing `StateFlow<GlobalSettings>`.
-- [ ] `data/repository/PoolSelector.kt` (pure testable pool-filtering/deduplication/selection engine) + `data/repository/MandarinRepository.kt`:
+- [x] `data/repository/PoolSelector.kt` (pure testable pool-filtering/deduplication/selection engine) + `data/repository/MandarinRepository.kt`:
   - Level-aware source filtering supporting leveled lists (`includeAll` or specific `levels`), flat lists (`level == ""`), and mixed lists (`""` surfaced as unleveled).
   - Cross-list deduplication by `simplified`.
   - SRS cooldown filtering (`respectCooldown`), recent-word avoidance window (up to 25 IDs), and graceful fallback when all pool words are on cooldown/mastered.
   - Live pool statistics (`totalUniqueWords`, `availableTodayWords`).
   - Full CRUD for custom lists, words, widget instances, templates, pending pins, and SRS progress / favorites.
-- [ ] `MandarinApplication.kt` (manual `AppContainer` + async IO seed trigger) registered in `AndroidManifest.xml`.
+- [x] `MandarinApplication.kt` (manual `AppContainer` + async IO seed trigger) registered in `AndroidManifest.xml`.
 
 ### Objective Exit Criteria (Deterministic Gate)
 1. **Unit Test Suites Exist & Pass (0 failures, 0 skipped)**:
