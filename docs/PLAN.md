@@ -47,16 +47,16 @@ This document breaks down the build of **MandarinWidget** (specified in [`docs/S
 **Goal**: Implement pure Kotlin domain models and deterministic business logic with comprehensive JVM unit-test coverage.
 
 ### Deliverables
-- [ ] `domain/model/Models.kt`: `@Serializable` models (`VocabList`, `VocabWord`, `WordProgress`, `SelectedListScope`, `WidgetConfig`, `WidgetInstanceState`, `WidgetTemplate`, `GlobalSettings`) and enums (`ScriptMode`, `DisplayMode`, `RotationMode`, `ManualControlStyle`, `HanziFont`, `ToneColorTarget`, `TonePalette`, `ColorSchemeMode`, `BackgroundStyle`, `HanziTapAction`, `WebDictionary`, `SrsPreset`, `WidgetBreakpoint`).
-- [ ] `domain/pinyin/PinyinUtils.kt`:
+- [x] `domain/model/Models.kt`: `@Serializable` models (`VocabList`, `VocabWord`, `WordProgress`, `SelectedListScope`, `WidgetConfig`, `WidgetInstanceState`, `WidgetTemplate`, `GlobalSettings`) and enums (`ScriptMode`, `DisplayMode`, `RotationMode`, `ManualControlStyle`, `HanziFont`, `ToneColorTarget`, `TonePalette`, `ColorSchemeMode`, `BackgroundStyle`, `HanziTapAction`, `WebDictionary`, `SrsPreset`, `WidgetBreakpoint`).
+- [x] `domain/pinyin/PinyinUtils.kt`:
   - Numeric-to-tone-mark converter (`ni3 hao3` -> `nǐ hǎo`, `lv4`/`nu:3` -> `lǜ`/`nǚ`, proper vowel precedence `a/e`, `ou`, last vowel).
   - Per-syllable tone extractor (`1..5`) supporting both numeric and tone-marked pinyin.
   - Tone palette color resolver (`PLECO_CLASSIC`, `PASTEL_SOFT`, `HIGH_CONTRAST`, `INK_WARM`) and tone-colored text span helper.
-- [ ] `domain/srs/SrsEngine.kt`:
+- [x] `domain/srs/SrsEngine.kt`:
   - Interval curves (`STANDARD`, `RELAXED`, `INTENSIVE`), streak progression, mastery transition, and cooldown checks.
-- [ ] `domain/dictionary/DictionaryLauncher.kt`:
+- [x] `domain/dictionary/DictionaryLauncher.kt`:
   - Pleco URI builder (`plecoapi://x-callback-url/df?hw=<encoded>`), Pleco installed check, automatic fallback to configured web dictionary, and `{hanzi}` URL template formatting.
-- [ ] `domain/presets/BuiltInPresets.kt`:
+- [x] `domain/presets/BuiltInPresets.kt`:
   - Curated built-in `WidgetTemplate` presets (Material You Minimal, Lockscreen Translucent, Ink & Paper KaiTi, Midnight Neon Tones, Study Hidden Mode).
 
 ### Objective Exit Criteria (Deterministic Gate)
