@@ -1,23 +1,27 @@
 # Phase Handoff
 
-- **Completed Phase:** Phase 2 — Local SQLite Storage, HSK Seeding & Pool Repository
-- **Next Phase:** Phase 3 — Smart Flexible Vocabulary Importer & Exporter
+- **Completed Phase:** Phase 3 — Smart Flexible Vocabulary Importer & Exporter
+- **Next Phase:** Phase 4 — Shared WYSIWYG Renderers, Responsive AppWidget, TTS & Rotation
 
 ## Deviations from SPEC / PLAN
 - None.
 
 ## Key Contracts / Signatures for Next Phase
-- `MandarinRepository.lookupDictionaryEntry(hanzi: String): VocabWord?` — queries `simplified` or `traditional` prioritizing `hsk3` -> `hsk2` -> custom lists by frequency; matches Phase 3 local enrichment callback needs.
-- `MandarinRepository.createCustomList(name, description, nowMillis)` and `MandarinRepository.insertWords(words: List<VocabWord>): List<Long>` — transactional batch insert for imported entries.
-- `MandarinRepository.getWordsForList(listId: String, level: String? = null): List<VocabWord>` — data source for exporting lists.
-- `VocabWord.level` invariant: `""` for unleveled entries; `traditional` falls back to `simplified` and `primaryMeaning` falls back to `meanings.firstOrNull().orEmpty()` on DB insert.
-- `PoolSelector.analyzeListStructure` / `MandarinRepository.getListStructure(listId)` exposes `ListStructure(isFlat, namedLevels, hasUnleveled, levelCounts, totalCount)` and `selectableLevels` (empty for flat lists, `namedLevels + ""` for mixed lists).
-- `PinyinUtils.numericToToneMarks(input: String): String` — ready for pinyin normalization during import.
-- `MandarinApplication.from(context).container` exposes `databaseHelper`, `settingsStore`, `repository`, and `applicationScope`.
+- `MandarinApplication.from(context).container` provides `databaseHelper`, `settingsStore`, `repository`, and `applicationScope` for `MandarinWidgetProvider`, `WidgetRotationWorker`, and `BootReceiver`.
+- `MandarinRepository` widget/SRS/pool entry points ready for Phase 4:
+  - `getWidgetState(widgetId)` / `getAllWidgetStates()` / `saveWidgetState(state)` / `deleteWidgetState(widgetId)`
+  - `pickNextWord(config, recentWordIds, nowMillis)` / `getWordById(id)`
+  - `markWordKnown(simplified, nowMillis)` / `recordWordShown(simplified, nowMillis)`
+  - `consumePendingPin(token)` (for `ACTION_PIN_SUCCESS`)
+- `HanziFont.assetFileName` maps bundled fonts (`lxgw_wenkai_lite.ttf`, `zcool_xiaowei.ttf`, `ma_shan_zheng.ttf`; `null` for `SYSTEM_SANS`).
+- `PinyinUtils.extractTones(pinyin)`, `PinyinUtils.toneColor(tone, palette)`, and `PinyinUtils.buildToneColoredSpannable(pinyin, palette)` are ready for `HanziBitmapRenderer` and `RemoteViews` text styling.
+- `DictionaryLauncher` provides Pleco/web routing helpers for widget tap actions (Phase 6 wires `WordDetailActivity`).
+- Phase 6 consumer contracts from Phase 3:
+  - `SmartVocabImporter.parse(rawInput, lookupByHanzi = repository::lookupDictionaryEntry): ImportPreviewResult` (call `result.toVocabWords(listId)` before `repository.insertWords(...)`).
+  - `VocabExporter.exportToJson(list, words)` and `VocabExporter.exportToCsv(words)`.
 
 ## Environment / Build Gotchas
-- JVM unit tests run with working directory `app/` (or repo root depending on runner); resolve bundled assets relative to `src/main/assets/` with `app/src/main/assets/` fallback.
-- `org.gradle.configuration-cache=true` is active and reusing cache cleanly across `testDebugUnitTest` and `assembleDebug`.
+- `org.gradle.configuration-cache=true` is active and reuses cache cleanly across `testDebugUnitTest` and `assembleDebug`.
 
 ## Deferred Items (with Target Phase)
 - None.

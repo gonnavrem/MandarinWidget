@@ -111,11 +111,11 @@ This document breaks down the build of **MandarinWidget** (specified in [`docs/S
 **Goal**: Enable seamless custom vocabulary ingestion from canonical formats, Pleco, Anki, CSV/TSV, and plain text with automatic local dictionary enrichment.
 
 ### Deliverables
-- [ ] `domain/importexport/SmartVocabImporter.kt`:
+- [x] `domain/importexport/SmartVocabImporter.kt`:
   - Auto-detector for canonical JSON (`mandarinwidget.v1`), generic JSON arrays (with common field aliases), Pleco exports (`// Category` + `simp[trad]\tpinyin\tmeaning`), Anki/TSV/CSV/semicolon/pipe files (with delimiter & header sniffing), and plain text / Hanzi-only lines (`hanzi`, `hanzi - meaning`, `hanzi (pinyin) meaning`).
   - Automatic numeric pinyin normalization via `PinyinUtils`.
   - Local dictionary lookup callback (`lookupByHanzi`) to enrich missing `pinyin`, `meaning`, and `traditional`, returning structured `ImportPreviewResult` (detected format, detected levels, parsed entries, enriched count, skipped lines).
-- [ ] `domain/importexport/VocabExporter.kt`:
+- [x] `domain/importexport/VocabExporter.kt`:
   - Canonical `mandarinwidget.v1` JSON and RFC-4180 CSV serialization.
 
 ### Objective Exit Criteria (Deterministic Gate)
