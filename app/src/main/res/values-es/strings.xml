@@ -10,4 +10,145 @@
     <string name="widget_reveal_hint_all">Toca para revelar</string>
     <string name="widget_empty_pool">Sin palabras seleccionadas</string>
     <string name="widget_tts_missing_chinese_voice">No hay voz de chino mandarín instalada. Actívala en los ajustes de TTS de Android.</string>
+
+    <!-- Studio Header & Switcher -->
+    <string name="studio_title">Estudio de Widgets</string>
+    <string name="studio_configure_title">Configurar Widget</string>
+    <string name="studio_new_draft">Nuevo borrador</string>
+    <string name="studio_active_widget_label">Widget #%1$d</string>
+    <string name="studio_templates">Plantillas</string>
+    <string name="studio_save_template">Guardar plantilla</string>
+    <string name="studio_add_widget">Añadir widget</string>
+    <string name="studio_save_changes">Guardar cambios</string>
+    <string name="studio_apply_widget">Aplicar widget</string>
+    <string name="studio_cancel">Cancelar</string>
+    <string name="studio_save">Guardar</string>
+    <string name="studio_delete">Eliminar</string>
+    <string name="studio_close">Cerrar</string>
+    <string name="studio_micro_hint">Arrastra los bordes para probar tamaños · Toca la tarjeta para probar el modo oculto</string>
+    <string name="studio_lockscreen_help_link">¿Cómo añadir a la pantalla de bloqueo?</string>
+
+    <!-- Preview Stage & Backdrops -->
+    <string name="studio_backdrop_light_home">Inicio claro</string>
+    <string name="studio_backdrop_dark_home">Inicio oscuro</string>
+    <string name="studio_backdrop_lock_screen">Bloqueo</string>
+    <string name="studio_breakpoint_compact">Compacto</string>
+    <string name="studio_breakpoint_wide_strip">Franja ancha</string>
+    <string name="studio_breakpoint_square">Cuadrado</string>
+    <string name="studio_breakpoint_expanded">Expandido</string>
+    <string name="studio_size_badge">%1$s · %2$s (%3$d×%4$d dp)</string>
+    <string name="studio_cd_resize_handle">Arrastra para cambiar el tamaño de la vista previa</string>
+    <string name="studio_preview_tap_opened">Al tocar se abre el detalle o diccionario en la pantalla de inicio</string>
+    <string name="studio_preview_known_simulated">Marcada como conocida en vista previa — siguiente palabra</string>
+
+    <!-- Studio Sub-tabs -->
+    <string name="studio_tab_content">Contenido</string>
+    <string name="studio_tab_rotation">Rotación</string>
+    <string name="studio_tab_text">Texto</string>
+    <string name="studio_tab_style">Estilo</string>
+
+    <!-- Source & Level Picker -->
+    <string name="studio_sources_header">Fuentes de vocabulario</string>
+    <string name="studio_pool_summary">%1$,d palabras en el grupo · %2$,d disponibles hoy</string>
+    <string name="studio_pool_empty_warning">Selecciona al menos una lista o nivel para este widget.</string>
+    <string name="studio_list_word_count">%1$,d palabras</string>
+    <string name="studio_list_levels_selected">%1$d de %2$d niveles · %3$,d de %4$,d palabras</string>
+    <string name="studio_level_unleveled">Sin nivel</string>
+    <string name="studio_level_chip_label">%1$s · %2$,d</string>
+    <string name="studio_cd_expand_levels">Mostrar niveles</string>
+    <string name="studio_cd_collapse_levels">Ocultar niveles</string>
+
+    <!-- Content Tab -->
+    <string name="studio_script_mode">Escritura china</string>
+    <string name="studio_script_simplified">Simplificado</string>
+    <string name="studio_script_traditional">Tradicional</string>
+    <string name="studio_script_both">Simp + Trad</string>
+    <string name="studio_display_mode">Modo de visualización</string>
+    <string name="studio_display_full">Tarjeta completa</string>
+    <string name="studio_display_hidden_progressive">Oculto (pasos)</string>
+    <string name="studio_display_hidden_all">Oculto (todo)</string>
+    <string name="studio_show_level_badge">Mostrar etiqueta de nivel</string>
+
+    <!-- Rotation Tab -->
+    <string name="studio_rotation_mode">Modo de rotación</string>
+    <string name="studio_rotation_manual">Manual</string>
+    <string name="studio_rotation_auto">Auto</string>
+    <string name="studio_rotation_hybrid">Híbrido</string>
+    <string name="studio_auto_interval">Intervalo automático</string>
+    <string name="studio_interval_15m">15m</string>
+    <string name="studio_interval_30m">30m</string>
+    <string name="studio_interval_1h">1h</string>
+    <string name="studio_interval_3h">3h</string>
+    <string name="studio_interval_6h">6h</string>
+    <string name="studio_interval_12h">12h</string>
+    <string name="studio_interval_24h">24h</string>
+    <string name="studio_manual_controls">Botones del widget</string>
+    <string name="studio_controls_reroll_known">Siguiente + Conocida</string>
+    <string name="studio_controls_reroll_only">Solo siguiente</string>
+    <string name="studio_controls_none">Ninguno</string>
+    <string name="studio_respect_cooldown">Respetar enfriamientos SRS</string>
+    <string name="studio_respect_cooldown_desc">Omite las palabras marcadas como conocidas hasta que termine su enfriamiento</string>
+    <string name="studio_show_tts_button">Mostrar botón de pronunciación (TTS)</string>
+    <string name="studio_show_tts_button_desc">Audio en mandarín con un toque desde el widget</string>
+
+    <!-- Text Tab -->
+    <string name="studio_hanzi_font">Tipografía Hanzi</string>
+    <string name="studio_font_sans">Sans del sistema</string>
+    <string name="studio_font_kaiti">KaiTi (WenKai)</string>
+    <string name="studio_font_songti">SongTi (Serif)</string>
+    <string name="studio_font_brush">Caligrafía pincel</string>
+    <string name="studio_hanzi_size">Tamaño Hanzi (%1$d sp)</string>
+    <string name="studio_pinyin_size">Tamaño Pinyin (%1$d sp)</string>
+    <string name="studio_meaning_size">Tamaño significado (%1$d sp)</string>
+    <string name="studio_tone_coloring">Color de tonos</string>
+    <string name="studio_tone_none">Desactivado</string>
+    <string name="studio_tone_pinyin">Pinyin</string>
+    <string name="studio_tone_hanzi">Hanzi</string>
+    <string name="studio_tone_both">Ambos</string>
+    <string name="studio_tone_palette">Paleta de tonos</string>
+    <string name="studio_palette_pleco">Pleco clásico</string>
+    <string name="studio_palette_pastel">Pastel suave</string>
+    <string name="studio_palette_high_contrast">Alto contraste</string>
+    <string name="studio_palette_ink_warm">Tinta cálida</string>
+
+    <!-- Style & Background Tab -->
+    <string name="studio_color_scheme">Esquema de color</string>
+    <string name="studio_scheme_material_you">Material You</string>
+    <string name="studio_scheme_preset">Preajuste</string>
+    <string name="studio_scheme_custom">Personalizado</string>
+    <string name="studio_background_style">Estilo de fondo</string>
+    <string name="studio_bg_material_you">Superficie dinámica</string>
+    <string name="studio_bg_solid">Sólido</string>
+    <string name="studio_bg_gradient">Degradado</string>
+    <string name="studio_bg_color">Color de fondo</string>
+    <string name="studio_bg_gradient_end">Color final del degradado</string>
+    <string name="studio_gradient_angle">Ángulo del degradado (%1$d°)</string>
+    <string name="studio_bg_opacity">Opacidad del fondo (%1$d%%)</string>
+    <string name="studio_hanzi_color">Color del Hanzi</string>
+    <string name="studio_pinyin_color">Color del Pinyin</string>
+    <string name="studio_meaning_color">Color del significado</string>
+    <string name="studio_accent_color">Color de acento</string>
+    <string name="studio_show_border">Mostrar borde</string>
+    <string name="studio_border_color">Color del borde</string>
+    <string name="studio_border_width">Grosor del borde (%1$.1f dp)</string>
+    <string name="studio_border_opacity">Opacidad del borde (%1$d%%)</string>
+    <string name="studio_adaptive_corners">Esquinas adaptativas Material You</string>
+    <string name="studio_corner_radius">Radio de esquina (%1$d dp)</string>
+
+    <!-- Templates, Pinning & Lock Screen Guide -->
+    <string name="studio_templates_sheet_title">Plantillas de widget</string>
+    <string name="studio_templates_builtin">Preajustes integrados</string>
+    <string name="studio_templates_custom">Mis plantillas guardadas</string>
+    <string name="studio_templates_empty_custom">Aún no hay plantillas guardadas.</string>
+    <string name="studio_save_template_title">Guardar como plantilla</string>
+    <string name="studio_save_template_hint">Nombre de la plantilla</string>
+    <string name="studio_template_saved">Plantilla guardada</string>
+    <string name="studio_changes_saved">Widget actualizado</string>
+    <string name="studio_pin_requested">Sigue el aviso de tu lanzador para colocar el widget</string>
+    <string name="studio_pin_unsupported_title">Añadir desde tu lanzador</string>
+    <string name="studio_pin_unsupported_body">Tu lanzador no admite fijado en un toque. Mantén pulsada la pantalla de inicio, elige Widgets → MandarinWidget y aplica tu plantilla guardada al configurarlo.</string>
+    <string name="studio_lockscreen_guide_title">Añadir a la pantalla de bloqueo</string>
+    <string name="studio_lockscreen_guide_android">Android 15/16+ (Pixel y AOSP): Activa los widgets en pantalla de bloqueo en Ajustes → Pantalla → Pantalla de bloqueo, desliza a la página de widgets y toca + para añadir MandarinWidget.</string>
+    <string name="studio_lockscreen_guide_samsung">Samsung One UI: Mantén pulsada la pantalla de bloqueo (o usa Good Lock → LockStar) para añadir un widget y elige MandarinWidget. El preajuste Lockscreen Translucent funciona mejor sobre fondos.</string>
+    <string name="studio_lockscreen_apply_preset">Usar preajuste translúcido de bloqueo</string>
 </resources>

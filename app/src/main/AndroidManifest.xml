@@ -37,6 +37,17 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.configure.WidgetConfigureActivity"
+            android:exported="true"
+            android:label="@string/studio_configure_title"
+            android:theme="@style/Theme.MandarinWidget"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".widget.MandarinWidgetProvider"
             android:exported="true">

@@ -44,11 +44,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:letterSpacing="0.06"
                     android:maxLines="1"
-                    android:paddingStart="5dp"
-                    android:paddingTop="1dp"
-                    android:paddingEnd="5dp"
-                    android:paddingBottom="1dp"
                     android:textSize="9sp"
                     android:textStyle="bold" />
 

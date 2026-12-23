@@ -70,6 +70,21 @@ object WidgetInteractionLogic {
         return displayMode != DisplayMode.FULL_CARD && revealStage < MAX_REVEAL_STAGE
     }
 
+    /**
+     * Gives the Hanzi extra visual prominence in hidden mode before pinyin/meaning are revealed.
+     */
+    fun hanziScaleBoost(
+        displayMode: DisplayMode,
+        revealStage: Int,
+        breakpoint: WidgetBreakpoint
+    ): Float {
+        if (displayMode == DisplayMode.FULL_CARD || revealStage > 0) return 1.0f
+        return when (breakpoint) {
+            WidgetBreakpoint.SQUARE, WidgetBreakpoint.EXPANDED_CARD -> 1.18f
+            WidgetBreakpoint.COMPACT, WidgetBreakpoint.WIDE_STRIP -> 1.10f
+        }
+    }
+
     fun applyRotationTransition(
         state: WidgetInstanceState,
         @Suppress("UNUSED_PARAMETER") trigger: WidgetRotationTrigger,

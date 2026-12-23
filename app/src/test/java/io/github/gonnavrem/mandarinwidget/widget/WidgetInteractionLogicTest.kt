@@ -187,4 +187,38 @@ class WidgetInteractionLogicTest {
         val sameForms = word.copy(simplified = "你好", traditional = "你好")
         assertNull(WidgetInteractionLogic.secondaryTraditionalText(sameForms, ScriptMode.SIMPLIFIED_WITH_TRADITIONAL))
     }
+
+    @Test
+    fun hanziScaleBoost_appliesOnlyInHiddenModeStageZero() {
+        assertEquals(
+            1.0f,
+            WidgetInteractionLogic.hanziScaleBoost(DisplayMode.FULL_CARD, 0, WidgetBreakpoint.EXPANDED_CARD),
+            0.001f
+        )
+        assertEquals(
+            1.18f,
+            WidgetInteractionLogic.hanziScaleBoost(DisplayMode.HIDDEN_PROGRESSIVE, 0, WidgetBreakpoint.EXPANDED_CARD),
+            0.001f
+        )
+        assertEquals(
+            1.18f,
+            WidgetInteractionLogic.hanziScaleBoost(DisplayMode.HIDDEN_ALL_AT_ONCE, 0, WidgetBreakpoint.SQUARE),
+            0.001f
+        )
+        assertEquals(
+            1.10f,
+            WidgetInteractionLogic.hanziScaleBoost(DisplayMode.HIDDEN_PROGRESSIVE, 0, WidgetBreakpoint.COMPACT),
+            0.001f
+        )
+        assertEquals(
+            1.0f,
+            WidgetInteractionLogic.hanziScaleBoost(DisplayMode.HIDDEN_PROGRESSIVE, 1, WidgetBreakpoint.EXPANDED_CARD),
+            0.001f
+        )
+        assertEquals(
+            1.0f,
+            WidgetInteractionLogic.hanziScaleBoost(DisplayMode.HIDDEN_PROGRESSIVE, 2, WidgetBreakpoint.SQUARE),
+            0.001f
+        )
+    }
 }

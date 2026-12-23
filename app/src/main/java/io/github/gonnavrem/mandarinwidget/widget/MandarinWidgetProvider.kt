@@ -480,14 +480,16 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                 return views
             }
 
-            // 5. Level badge & optional traditional form (non-compact layouts)
+            // 5. Level badge (clean typographic label, no box) & optional traditional form
             if (breakpoint != WidgetBreakpoint.COMPACT) {
                 val badgeText = word.level.trim()
                 if (config.showLevelBadge && badgeText.isNotEmpty()) {
                     views.setViewVisibility(R.id.widget_badge, View.VISIBLE)
                     views.setTextViewText(R.id.widget_badge, badgeText)
-                    views.setTextColor(R.id.widget_badge, colors.badgeTextArgb)
-                    views.setInt(R.id.widget_badge, "setBackgroundColor", colors.badgeBackgroundArgb)
+                    views.setTextColor(
+                        R.id.widget_badge,
+                        WidgetSurfaceRenderer.applyAlpha(colors.accentColorArgb, 0.85f)
+                    )
                 } else {
                     views.setViewVisibility(R.id.widget_badge, View.GONE)
                 }
@@ -502,13 +504,18 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            // 6. Hanzi bitmap rendering
-            val (hanziMaxWDp, hanziMaxHDp, hanziScale) = when (breakpoint) {
+            // 6. Hanzi bitmap rendering (with extra focus scale in hidden-mode stage 0)
+            val (hanziMaxWDp, hanziMaxHDp, baseHanziScale) = when (breakpoint) {
                 WidgetBreakpoint.COMPACT -> Triple(112f, 34f, 0.76f)
                 WidgetBreakpoint.WIDE_STRIP -> Triple(112f, 44f, 0.86f)
                 WidgetBreakpoint.SQUARE -> Triple(156f, 58f, 0.96f)
-                WidgetBreakpoint.EXPANDED_CARD -> Triple(264f, 76f, 1.08f)
+                WidgetBreakpoint.EXPANDED_CARD -> Triple(264f, 84f, 1.08f)
             }
+            val hanziBoost = WidgetInteractionLogic.hanziScaleBoost(
+                config.displayMode,
+                state.revealStage,
+                breakpoint
+            )
             val primaryHanzi = WidgetInteractionLogic.primaryHanziText(word, config.scriptMode)
             val hanziBitmap = HanziBitmapRenderer.renderHanziBitmap(
                 context = context,
@@ -518,7 +525,7 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                 resolvedColors = colors,
                 maxWidthPx = (hanziMaxWDp * density).roundToInt(),
                 maxHeightPx = (hanziMaxHDp * density).roundToInt(),
-                scaleMultiplier = hanziScale
+                scaleMultiplier = baseHanziScale * hanziBoost
             )
             views.setViewVisibility(R.id.widget_hanzi_image, View.VISIBLE)
             views.setImageViewBitmap(R.id.widget_hanzi_image, hanziBitmap)

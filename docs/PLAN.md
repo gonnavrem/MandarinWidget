@@ -178,16 +178,16 @@ This document breaks down the build of **MandarinWidget** (specified in [`docs/S
 **Goal**: Deliver the flagship interactive Widget Studio with live drag-to-resize preview, full customization panels, direct pinning, and launcher configuration flow.
 
 ### Deliverables
-- [ ] `ui/studio/WidgetPreviewCanvas.kt`:
+- [x] `ui/studio/WidgetPreviewCanvas.kt`:
   - Composable preview stage with backdrop toggle (*Light Home*, *Dark Home*, *Lock Screen*), draggable resize handles snapping to grid cells (`2×1`, `3×1`, `4×1`, `2×2`, `3×2`, `4×2`, `4×3`), live size/breakpoint indicator, and interactive tap testing (reveal, `↻`, `✓`, `🔊`) powered by `WidgetSurfaceRenderer` and `HanziBitmapRenderer`.
-- [ ] `ui/studio/SourceLevelPicker.kt`:
+- [x] `ui/studio/SourceLevelPicker.kt`:
   - Live pool counter (`totalUniqueWords` / `availableTodayWords`).
   - Expandable cards with tri-state checkboxes and level `FilterChip`s for leveled/mixed lists; clean single toggle rows for flat lists.
-- [ ] `ui/studio/WidgetStudioScreen.kt` & `WidgetStudioViewModel.kt`:
+- [x] `ui/studio/WidgetStudioScreen.kt` & `WidgetStudioViewModel.kt`:
   - Top switcher (New Draft / Active Widgets / Templates).
   - 4 compact editor sub-tabs: *Content*, *Rotation*, *Text*, *Style & Background*.
   - **Add Widget** (`requestPinAppWidget` + pending pin token + graceful launcher fallback), **Save Changes** (live-updating placed widget), **Save Template**, contextual micro-hint when 0 widgets exist, and *"How to add to Lock Screen?"* link.
-- [ ] `ui/configure/WidgetConfigureActivity.kt` registered in `AndroidManifest.xml` and referenced in `res/xml/mandarin_widget_info.xml`.
+- [x] `ui/configure/WidgetConfigureActivity.kt` registered in `AndroidManifest.xml` and referenced in `res/xml/mandarin_widget_info.xml`.
 
 ### Objective Exit Criteria (Deterministic Gate)
 1. **Rendering Parity & Wiring Checks**:
