@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">MandarinWidget</string>
+    <string name="widget_description">Widget de exposición de vocabulario en chino mandarín con HSK, modo oculto, tonos y SRS.</string>
+    <string name="widget_cd_hanzi">Palabra en chino</string>
+    <string name="widget_cd_reroll">Siguiente palabra</string>
+    <string name="widget_cd_known">Ya me sé esta palabra</string>
+    <string name="widget_cd_speak">Pronunciar palabra</string>
+    <string name="widget_reveal_hint_pinyin">Toca para ver el pinyin</string>
+    <string name="widget_reveal_hint_meaning">Toca para ver el significado</string>
+    <string name="widget_reveal_hint_all">Toca para revelar</string>
+    <string name="widget_empty_pool">Sin palabras seleccionadas</string>
+    <string name="widget_tts_missing_chinese_voice">No hay voz de chino mandarín instalada. Actívala en los ajustes de TTS de Android.</string>
 </resources>

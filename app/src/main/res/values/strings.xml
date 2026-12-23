@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">MandarinWidget</string>
+    <string name="widget_description">Mandarin Chinese vocabulary exposure widget with HSK, hidden mode, tones, and SRS.</string>
+    <string name="widget_cd_hanzi">Chinese word</string>
+    <string name="widget_cd_reroll">Next word</string>
+    <string name="widget_cd_known">I know this word</string>
+    <string name="widget_cd_speak">Pronounce word</string>
+    <string name="widget_reveal_hint_pinyin">Tap for pinyin</string>
+    <string name="widget_reveal_hint_meaning">Tap for meaning</string>
+    <string name="widget_reveal_hint_all">Tap to reveal</string>
+    <string name="widget_empty_pool">No words selected</string>
+    <string name="widget_tts_missing_chinese_voice">Mandarin Chinese TTS voice not installed. Enable it in Android TTS settings.</string>
 </resources>

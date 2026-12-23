@@ -141,19 +141,19 @@ This document breaks down the build of **MandarinWidget** (specified in [`docs/S
 **Goal**: Build the complete widget engine with pixel-accurate shared renderers, 4 responsive layouts, progressive hidden mode, TTS playback, WorkManager auto-rotation, and programmatic pinning.
 
 ### Deliverables
-- [ ] `widget/render/WidgetRenderers.kt`:
+- [x] `widget/render/WidgetRenderers.kt`:
   - `HanziFontProvider`: loads & caches bundled CJK fonts via `Typeface.CustomFallbackBuilder` + system CJK fallback.
   - `HanziBitmapRenderer`: density-aware Hanzi rendering with auto-scaling for 1–4+ characters and per-character tone coloring.
   - `WidgetSurfaceRenderer`: Material You dynamic token resolution, solid + opacity (`0–100%`), linear gradients, borders, and rounded corners.
-- [ ] Widget XML resources:
+- [x] Widget XML resources:
   - `res/xml/mandarin_widget_info.xml` (`home_screen|keyguard`, `horizontal|vertical` resize, `reconfigurable|configuration_optional`).
   - 4 responsive layouts (`res/layout/`): `widget_layout_compact.xml`, `widget_layout_wide_strip.xml`, `widget_layout_square.xml`, `widget_layout_expanded.xml`.
   - Vector drawables for compact widget controls (`ic_widget_reroll`, `ic_widget_check`, `ic_widget_speak`, `ic_widget_reveal`).
-- [ ] `widget/WidgetInteractionLogic.kt` (pure testable state machine for breakpoint resolution, reveal-stage transitions, and rotation due checks) + `widget/MandarinWidgetProvider.kt`:
+- [x] `widget/WidgetInteractionLogic.kt` (pure testable state machine for breakpoint resolution, reveal-stage transitions, and rotation due checks) + `widget/MandarinWidgetProvider.kt`:
   - Builds API 31+ `RemoteViews(mapOf(SizeF -> RemoteViews))` across all 4 breakpoints.
   - Handles `ACTION_CARD_TAP`, `ACTION_REROLL`, `ACTION_MARK_KNOWN`, `ACTION_SPEAK_TTS`, `ACTION_PIN_SUCCESS`, `onDeleted`, and `onUpdate`.
-- [ ] `widget/WidgetTtsSpeaker.kt` (`goAsync()` `zh-CN` TTS with speech rate, clean shutdown, missing-voice fallback).
-- [ ] `widget/WidgetRotationWorker.kt` & `widget/BootReceiver.kt` (periodic `WorkManager` auto-scheduled only when `AUTO`/`HYBRID` widgets exist; registered in `AndroidManifest.xml`).
+- [x] `widget/WidgetTtsSpeaker.kt` (`goAsync()` `zh-CN` TTS with speech rate, clean shutdown, missing-voice fallback).
+- [x] `widget/WidgetRotationWorker.kt` & `widget/BootReceiver.kt` (periodic `WorkManager` auto-scheduled only when `AUTO`/`HYBRID` widgets exist; registered in `AndroidManifest.xml`).
 
 ### Objective Exit Criteria (Deterministic Gate)
 1. **Manifest & Resource Verification**:
