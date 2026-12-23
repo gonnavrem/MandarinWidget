@@ -8,6 +8,8 @@ import io.github.gonnavrem.mandarinwidget.domain.model.BuiltinListIds
 import io.github.gonnavrem.mandarinwidget.domain.presets.BuiltInPresets
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.FileNotFoundException
+import java.io.InputStream
 
 class MandarinDatabaseHelper(
     context: Context,
@@ -131,8 +133,8 @@ class MandarinDatabaseHelper(
         }
 
         val parsedHsk = if (needHskSeed) {
-            context.assets.open(HskSeedParser.ASSET_FILE_NAME).use { inputStream ->
-                HskSeedParser.parseGzipStream(inputStream)
+            openHskAssetStream(context).use { inputStream ->
+                HskSeedParser.parseStream(inputStream)
             }
         } else {
             null
@@ -199,6 +201,16 @@ class MandarinDatabaseHelper(
             true
         } finally {
             db.endTransaction()
+        }
+    }
+
+    private fun openHskAssetStream(context: Context): InputStream {
+        // AGP automatically decompresses .gz assets during mergeAssets, packaging
+        // hsk_complete.json.gz as hsk_complete.json inside the APK.
+        return try {
+            context.assets.open(HskSeedParser.PACKAGED_ASSET_FILE_NAME)
+        } catch (_: FileNotFoundException) {
+            context.assets.open(HskSeedParser.ASSET_FILE_NAME)
         }
     }
 

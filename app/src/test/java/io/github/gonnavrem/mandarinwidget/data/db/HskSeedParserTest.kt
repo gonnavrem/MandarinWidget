@@ -98,4 +98,31 @@ class HskSeedParserTest {
             result.words.map { it.listId to it.level }.toSet()
         )
     }
+
+    @Test
+    fun parseStreamSupportsBothPlainJsonAndGzipStreams() {
+        val sampleJson = """
+            [
+              {
+                "simplified": "谢谢",
+                "traditional": "謝謝",
+                "pinyin": "xiè xie",
+                "pinyinNumeric": "xie4 xie5",
+                "meanings": ["to thank"],
+                "levels": ["old-1", "new-1"]
+              }
+            ]
+        """.trimIndent()
+
+        val plainResult = HskSeedParser.parseStream(sampleJson.byteInputStream(Charsets.UTF_8))
+        assertEquals(1, plainResult.rawEntryCount)
+        assertEquals(0, plainResult.malformedCount)
+        assertEquals(2, plainResult.words.size)
+
+        val gzipResult = resolveHskAssetFile().inputStream().use { stream ->
+            HskSeedParser.parseStream(stream)
+        }
+        assertTrue(gzipResult.rawEntryCount >= 10_000)
+        assertEquals(0, gzipResult.malformedCount)
+    }
 }

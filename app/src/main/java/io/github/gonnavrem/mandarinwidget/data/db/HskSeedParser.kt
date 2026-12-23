@@ -5,6 +5,7 @@ import io.github.gonnavrem.mandarinwidget.domain.model.VocabList
 import io.github.gonnavrem.mandarinwidget.domain.model.VocabWord
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.BufferedInputStream
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
 
@@ -31,6 +32,7 @@ data class HskSeedParseResult(
 object HskSeedParser {
 
     const val ASSET_FILE_NAME = "hsk_complete.json.gz"
+    const val PACKAGED_ASSET_FILE_NAME = "hsk_complete.json"
 
     val HSK2_LIST = VocabList(
         id = BuiltinListIds.HSK2,
@@ -74,6 +76,20 @@ object HskSeedParser {
 
     private val json = Json {
         ignoreUnknownKeys = true
+    }
+
+    fun parseStream(stream: InputStream): HskSeedParseResult {
+        val buffered = if (stream.markSupported()) stream else BufferedInputStream(stream)
+        buffered.mark(2)
+        val b0 = buffered.read()
+        val b1 = buffered.read()
+        buffered.reset()
+        return if (b0 == 0x1F && b1 == 0x8B) {
+            parseGzipStream(buffered)
+        } else {
+            val text = buffered.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            parseJson(text)
+        }
     }
 
     fun parseGzipStream(gzipStream: InputStream): HskSeedParseResult {
