@@ -10,9 +10,9 @@ import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
-import io.github.gonnavrem.mandarinwidget.MainActivity
 import io.github.gonnavrem.mandarinwidget.MandarinApplication
 import io.github.gonnavrem.mandarinwidget.R
+import io.github.gonnavrem.mandarinwidget.ui.detail.WordDetailActivity
 import io.github.gonnavrem.mandarinwidget.data.repository.MandarinRepository
 import io.github.gonnavrem.mandarinwidget.data.repository.PoolSelector
 import io.github.gonnavrem.mandarinwidget.domain.dictionary.DictionaryLauncher
@@ -113,7 +113,7 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                         )
                     }
                     CardTapOutcome.OpenTarget -> {
-                        openWordTarget(context, container.repository, word)
+                        openWordTarget(context, container.repository, word, widgetId)
                     }
                 }
             } finally {
@@ -256,7 +256,8 @@ class MandarinWidgetProvider : AppWidgetProvider() {
     private fun openWordTarget(
         context: Context,
         repository: MandarinRepository,
-        word: VocabWord
+        word: VocabWord,
+        widgetId: Int
     ) {
         val settings = repository.currentSettings()
         when (settings.hanziTapAction) {
@@ -272,9 +273,10 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                 )
             }
             HanziTapAction.IN_APP_DETAIL -> {
-                val launchIntent = Intent(context, MainActivity::class.java).apply {
+                val launchIntent = Intent(context, WordDetailActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     putExtra(EXTRA_WORD_ID, word.id)
+                    putExtra(EXTRA_WIDGET_ID, widgetId)
                 }
                 context.startActivity(launchIntent)
             }

@@ -206,15 +206,15 @@ This document breaks down the build of **MandarinWidget** (specified in [`docs/S
 **Goal**: Complete the remaining two app tabs and the standalone translucent word detail experience.
 
 ### Deliverables
-- [ ] `ui/detail/WordDetailSheet.kt` & `ui/detail/WordDetailActivity.kt` (registered in `AndroidManifest.xml` with `Theme.MandarinWidget.TranslucentSheet` and `excludeFromRecents="true"`):
+- [x] `ui/detail/WordDetailSheet.kt` & `ui/detail/WordDetailActivity.kt` (registered in `AndroidManifest.xml` with `Theme.MandarinWidget.TranslucentSheet` and `excludeFromRecents="true"`):
   - Hero Hanzi (configured font + tone colors), traditional form, tone-marked pinyin, full meanings, HSK tags, radical, classifiers, `🔊` TTS, copy, favorite, SRS mark-known/reset, **Open in Pleco**, and **Open in Web Dictionary**.
-- [ ] `ui/vocab/VocabularyScreen.kt`, `ListDetailSheet.kt`, `ImportDialog.kt`, `WordEditorDialog.kt`:
+- [x] `ui/vocab/VocabularyScreen.kt`, `ListDetailSheet.kt`, `ImportDialog.kt`, `WordEditorDialog.kt`:
   - HSK 2.0 & 3.0 cards with mastery progress bars and level browser.
   - Custom lists CRUD with optional level field + existing-level autocomplete.
   - File import (`OpenDocument`) & Paste Text import with *"Accepted formats & examples"* copyable snippets and structured preview confirmation.
   - Export JSON/CSV (`CreateDocument`).
   - Search bar + status filter chips (`All`, `On Cooldown`, `Mastered`, `Favorites`).
-- [ ] `ui/settings/SettingsScreen.kt`:
+- [x] `ui/settings/SettingsScreen.kt`:
   - Hanzi tap action, Pleco installed badge + web dictionary & custom `{hanzi}` template, SRS preset + mastery stats + confirmed progress reset, TTS speech rate + test voice + Android TTS settings shortcut, Quick Guide trigger, replay onboarding, and licenses viewer (reads `assets/LICENSES.txt`).
 
 ### Objective Exit Criteria (Deterministic Gate)
