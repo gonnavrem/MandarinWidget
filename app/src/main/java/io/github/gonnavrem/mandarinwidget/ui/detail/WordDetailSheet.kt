@@ -242,13 +242,14 @@ fun WordDetailContent(
                     )
                 }
 
+                val copiedToastText = stringResource(R.string.detail_copied_toast, word.simplified)
                 FilledTonalIconButton(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         clipboard?.setPrimaryClip(ClipData.newPlainText("Hanzi", word.simplified))
                         Toast.makeText(
                             context,
-                            context.getString(R.string.detail_copied_toast, word.simplified),
+                            copiedToastText,
                             Toast.LENGTH_SHORT
                         ).show()
                     }

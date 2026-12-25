@@ -102,6 +102,7 @@ fun ImportDialog(
         }
     }
 
+    val fileReadErrorText = stringResource(R.string.vocab_import_file_error)
     val openDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -117,7 +118,7 @@ fun ImportDialog(
             readError = null
             runPreview(content, fallbackName = fileName)
         } catch (e: IOException) {
-            readError = e.localizedMessage ?: context.getString(R.string.vocab_import_file_error)
+            readError = e.localizedMessage ?: fileReadErrorText
         }
     }
 
@@ -347,6 +348,7 @@ private fun ExampleSnippetRow(
                     fontWeight = FontWeight.SemiBold
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val exampleCopiedText = stringResource(R.string.vocab_import_example_copied)
                     TextButton(onClick = onUseSnippet) {
                         Text(stringResource(R.string.vocab_import_try_example))
                     }
@@ -356,7 +358,7 @@ private fun ExampleSnippetRow(
                             clipboard?.setPrimaryClip(ClipData.newPlainText(label, snippet))
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.vocab_import_example_copied),
+                                exampleCopiedText,
                                 Toast.LENGTH_SHORT
                             ).show()
                         },

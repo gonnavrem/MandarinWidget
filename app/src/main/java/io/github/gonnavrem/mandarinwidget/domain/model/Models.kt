@@ -162,7 +162,7 @@ data class WidgetConfig(
     val autoIntervalMinutes: Int = 60,
     val manualControlStyle: ManualControlStyle = ManualControlStyle.REROLL_AND_KNOWN,
     val respectCooldown: Boolean = true,
-    val showTtsButton: Boolean = false,
+    val showTtsButton: Boolean = true,
     val showLevelBadge: Boolean = true,
     val hanziFont: HanziFont = HanziFont.SYSTEM_SANS,
     val hanziSizeSp: Float = 36f,

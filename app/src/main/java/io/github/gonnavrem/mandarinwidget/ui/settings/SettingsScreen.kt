@@ -98,6 +98,10 @@ fun SettingsScreen(
     var showResetConfirm by remember { mutableStateOf(false) }
     var showLicensesDialog by remember { mutableStateOf(false) }
 
+    val ttsOpenFailedText = stringResource(R.string.settings_tts_open_failed)
+    val srsResetDoneText = stringResource(R.string.settings_srs_reset_done)
+    val licensesUnavailableText = stringResource(R.string.settings_licenses_unavailable)
+
     val now = System.currentTimeMillis()
     val masteredCount = remember(progressMap) { progressMap.values.count { it.isMastered } }
     val onCooldownCount = remember(progressMap) {
@@ -133,7 +137,7 @@ fun SettingsScreen(
                 } catch (_: ActivityNotFoundException) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.settings_tts_open_failed),
+                        ttsOpenFailedText,
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -167,7 +171,7 @@ fun SettingsScreen(
                         }
                         Toast.makeText(
                             context,
-                            context.getString(R.string.settings_srs_reset_done),
+                            srsResetDoneText,
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -184,11 +188,11 @@ fun SettingsScreen(
     }
 
     if (showLicensesDialog) {
-        val licensesText = remember(context) {
+        val licensesText = remember(context, licensesUnavailableText) {
             try {
                 context.assets.open("LICENSES.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
             } catch (_: IOException) {
-                context.getString(R.string.settings_licenses_unavailable)
+                licensesUnavailableText
             }
         }
         AlertDialog(

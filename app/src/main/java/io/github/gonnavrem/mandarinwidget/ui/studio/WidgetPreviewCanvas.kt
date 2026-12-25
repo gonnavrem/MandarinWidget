@@ -411,7 +411,7 @@ fun WidgetPreviewCanvas(
 }
 
 @Composable
-private fun WidgetSurfacePreviewCard(
+internal fun WidgetSurfacePreviewCard(
     config: WidgetConfig,
     word: VocabWord?,
     revealStage: Int,

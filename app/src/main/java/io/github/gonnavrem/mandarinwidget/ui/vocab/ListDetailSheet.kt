@@ -119,6 +119,9 @@ fun ListDetailSheet(
         }
     }
 
+    val exportSuccessText = stringResource(R.string.vocab_export_success)
+    val exportErrorText = stringResource(R.string.vocab_export_error)
+
     val exportJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -128,9 +131,9 @@ fun ListDetailSheet(
             context.contentResolver.openOutputStream(uri)?.use { stream ->
                 stream.write(content.toByteArray(Charsets.UTF_8))
             }
-            Toast.makeText(context, context.getString(R.string.vocab_export_success), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, exportSuccessText, Toast.LENGTH_SHORT).show()
         } catch (_: IOException) {
-            Toast.makeText(context, context.getString(R.string.vocab_export_error), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, exportErrorText, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -143,9 +146,9 @@ fun ListDetailSheet(
             context.contentResolver.openOutputStream(uri)?.use { stream ->
                 stream.write(content.toByteArray(Charsets.UTF_8))
             }
-            Toast.makeText(context, context.getString(R.string.vocab_export_success), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, exportSuccessText, Toast.LENGTH_SHORT).show()
         } catch (_: IOException) {
-            Toast.makeText(context, context.getString(R.string.vocab_export_error), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, exportErrorText, Toast.LENGTH_SHORT).show()
         }
     }
 

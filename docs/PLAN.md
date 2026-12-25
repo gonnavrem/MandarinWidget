@@ -232,13 +232,13 @@ This document breaks down the build of **MandarinWidget** (specified in [`docs/S
 **Goal**: Tie all screens together with welcoming general-audience onboarding, contextual guidance, and complete EN/ES localization.
 
 ### Deliverables
-- [ ] `ui/onboarding/OnboardingScreen.kt`:
+- [x] `ui/onboarding/OnboardingScreen.kt`:
   - 3 skippable welcome cards culminating in 1-tap Quick Start level selection directly into a ready-to-pin Studio draft.
-- [ ] `ui/onboarding/QuickGuideSheet.kt`:
+- [x] `ui/onboarding/QuickGuideSheet.kt`:
   - Reusable visual guide covering progressive hidden mode, `↻` vs. `✓` SRS cooldowns, Home & Lock Screen setup (Android 15/16+, Samsung One UI / LockStar), custom import formats, and Pleco integration.
-- [ ] Update `MainActivity.kt` and `ui/theme/Theme.kt`:
+- [x] Update `MainActivity.kt` and `ui/theme/Theme.kt`:
   - 3-tab Material 3 `NavigationBar` (*Studio*, *Vocabulary*, *Settings*) with clean state preservation and first-launch onboarding gate (`GlobalSettings.hasCompletedOnboarding`).
-- [ ] Complete `app/src/main/res/values/strings.xml` (English) and `app/src/main/res/values-es/strings.xml` (Spanish) with zero hardcoded user-facing strings.
+- [x] Complete `app/src/main/res/values/strings.xml` (English) and `app/src/main/res/values-es/strings.xml` (Spanish) with zero hardcoded user-facing strings.
 
 ### Objective Exit Criteria (Deterministic Gate)
 1. **Localization Parity (Exact Key Match)**:

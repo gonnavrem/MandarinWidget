@@ -298,4 +298,57 @@
     <string name="settings_licenses">Open-Source Licenses</string>
     <string name="settings_licenses_desc">HSK dataset (MIT / CC-CEDICT) &amp; bundled CJK fonts (SIL OFL 1.1)</string>
     <string name="settings_licenses_unavailable">Licenses file could not be loaded.</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_studio">Studio</string>
+    <string name="nav_vocabulary">Vocabulary</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_demo_badge">HSK 1</string>
+    <string name="onboarding_demo_hanzi">你好</string>
+    <string name="onboarding_demo_pinyin">nǐ hǎo</string>
+    <string name="onboarding_demo_meaning">hello; hi</string>
+    <string name="onboarding_card1_title">Mandarin at a glance</string>
+    <string name="onboarding_card1_body" formatted="false">Keep HSK 2.0, HSK 3.0, or your own vocabulary visible right on your Home Screen and Lock Screen—100% offline.</string>
+    <string name="onboarding_card2_title">Self-test without opening the app</string>
+    <string name="onboarding_card2_body">Turn on Hidden Mode to recall pronunciation and meaning before revealing, then manage review right from the widget.</string>
+    <string name="onboarding_diagram_reveal_title">Progressive Reveal</string>
+    <string name="onboarding_step_hanzi">1. Hanzi</string>
+    <string name="onboarding_step_pinyin">2. +Pinyin</string>
+    <string name="onboarding_step_meaning">3. +Meaning</string>
+    <string name="onboarding_action_reroll_title">Reroll (↻)</string>
+    <string name="onboarding_action_reroll_body">Switch to another word immediately without changing your review progress.</string>
+    <string name="onboarding_action_known_title">I know this (✓)</string>
+    <string name="onboarding_action_known_body">Puts the word on an SRS cooldown so you focus on words you still need to practice.</string>
+    <string name="onboarding_action_tap_title">Tap Hanzi for more</string>
+    <string name="onboarding_action_tap_body">Open full definitions, pronunciation, and Pleco or web dictionary links with one tap.</string>
+    <string name="onboarding_card3_title">Quick Start</string>
+    <string name="onboarding_card3_body">Pick a starting vocabulary pool to pre-configure your first widget draft. You can change it anytime.</string>
+    <string name="onboarding_qs_hsk3_l1_title">HSK 3.0 — Level 1</string>
+    <string name="onboarding_qs_hsk3_l1_desc">Modern HSK beginner core (~500 words)</string>
+    <string name="onboarding_qs_hsk3_l12_title">HSK 3.0 — Levels 1–2</string>
+    <string name="onboarding_qs_hsk3_l12_desc">Elementary foundation (~1,270 words)</string>
+    <string name="onboarding_qs_hsk2_l1_title">HSK 2.0 — Level 1</string>
+    <string name="onboarding_qs_hsk2_l1_desc">Classic HSK starter pack (~150 words)</string>
+    <string name="onboarding_qs_custom_title">Customize myself</string>
+    <string name="onboarding_qs_custom_desc">Open Studio and choose any HSK levels or custom lists</string>
+
+    <!-- Quick Guide Sheet -->
+    <string name="guide_title">Quick Guide</string>
+    <string name="guide_subtitle">Everything you need to get the most out of MandarinWidget.</string>
+    <string name="guide_hidden_title">Progressive Hidden Mode</string>
+    <string name="guide_hidden_body">In Hidden Progressive mode, widgets start showing only Hanzi. Tap once to reveal Pinyin, tap again to reveal the meaning, and tap a third time to open the word detail or dictionary.</string>
+    <string name="guide_srs_title">Reroll (↻) vs. Known (✓) Cooldowns</string>
+    <string name="guide_srs_body">Tap ↻ to see a different word without affecting progress. Tap ✓ when you know a word—it enters an expanding SRS cooldown (1d → 3d → 7d → 21d → 60d → Mastered on Standard) until you master it.</string>
+    <string name="guide_lockscreen_title">Home Screen &amp; Lock Screen Widgets</string>
+    <string name="guide_lockscreen_body">Use Add Widget in Studio to pin to your Home Screen. For Lock Screen widgets: on Android 15/16+ tablets and supported phones, swipe left on the Lock Screen and tap +. On Samsung Galaxy devices, use One UI Lock Screen customization or Good Lock → LockStar. Try the Lockscreen Translucent template for best legibility.</string>
+    <string name="guide_import_title">Importing Custom Lists</string>
+    <string name="guide_import_body">In the Vocabulary tab, import files or paste text in mandarinwidget.v1 JSON, CSV/TSV, Anki exports, Pleco flashcards (// Category headers), or plain Hanzi-only lines—missing pinyin, meanings, and traditional forms are auto-enriched from the built-in HSK dictionary.</string>
+    <string name="guide_pleco_title">Pleco &amp; Web Dictionaries</string>
+    <string name="guide_pleco_body">If Pleco is installed, MandarinWidget opens entries directly via plecoapi://. If Pleco is not installed, it automatically falls back to your chosen web dictionary (MDBG, Wiktionary, Dong Chinese, YellowBridge, or a custom {hanzi} URL).</string>
+    <string name="guide_got_it">Got it</string>
 </resources>

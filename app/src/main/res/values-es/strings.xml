@@ -298,4 +298,57 @@
     <string name="settings_licenses">Licencias de código abierto</string>
     <string name="settings_licenses_desc">Dataset HSK (MIT / CC-CEDICT) y fuentes CJK (SIL OFL 1.1)</string>
     <string name="settings_licenses_unavailable">No se pudo cargar el archivo de licencias.</string>
+
+    <!-- Navegación inferior -->
+    <string name="nav_studio">Estudio</string>
+    <string name="nav_vocabulary">Vocabulario</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Bienvenida -->
+    <string name="onboarding_skip">Omitir</string>
+    <string name="onboarding_back">Atrás</string>
+    <string name="onboarding_next">Siguiente</string>
+    <string name="onboarding_demo_badge">HSK 1</string>
+    <string name="onboarding_demo_hanzi">你好</string>
+    <string name="onboarding_demo_pinyin">nǐ hǎo</string>
+    <string name="onboarding_demo_meaning">hola</string>
+    <string name="onboarding_card1_title">Mandarín de un vistazo</string>
+    <string name="onboarding_card1_body" formatted="false">Mantén HSK 2.0, HSK 3.0 o tus propias listas visibles en tu pantalla de inicio y de bloqueo—100% sin conexión.</string>
+    <string name="onboarding_card2_title">Autoevalúate sin abrir la app</string>
+    <string name="onboarding_card2_body">Activa el modo oculto para recordar la pronunciación y el significado antes de revelarlos, y gestiona el repaso desde el widget.</string>
+    <string name="onboarding_diagram_reveal_title">Revelado progresivo</string>
+    <string name="onboarding_step_hanzi">1. Hanzi</string>
+    <string name="onboarding_step_pinyin">2. +Pinyin</string>
+    <string name="onboarding_step_meaning">3. +Significado</string>
+    <string name="onboarding_action_reroll_title">Otra palabra (↻)</string>
+    <string name="onboarding_action_reroll_body">Cambia a otra palabra al instante sin modificar tu progreso de repaso.</string>
+    <string name="onboarding_action_known_title">Ya la sé (✓)</string>
+    <string name="onboarding_action_known_body">Pone la palabra en enfriamiento SRS para centrarte en el vocabulario que aún necesitas practicar.</string>
+    <string name="onboarding_action_tap_title">Toca el Hanzi para ver más</string>
+    <string name="onboarding_action_tap_body">Abre definiciones completas, pronunciación y enlaces a Pleco o diccionarios web con un toque.</string>
+    <string name="onboarding_card3_title">Inicio rápido</string>
+    <string name="onboarding_card3_body">Elige un nivel inicial para preconfigurar tu primer borrador de widget. Podrás cambiarlo cuando quieras.</string>
+    <string name="onboarding_qs_hsk3_l1_title">HSK 3.0 — Nivel 1</string>
+    <string name="onboarding_qs_hsk3_l1_desc">Base moderna de principiante (~500 palabras)</string>
+    <string name="onboarding_qs_hsk3_l12_title">HSK 3.0 — Niveles 1–2</string>
+    <string name="onboarding_qs_hsk3_l12_desc">Fundamento elemental (~1.270 palabras)</string>
+    <string name="onboarding_qs_hsk2_l1_title">HSK 2.0 — Nivel 1</string>
+    <string name="onboarding_qs_hsk2_l1_desc">Pack clásico inicial (~150 palabras)</string>
+    <string name="onboarding_qs_custom_title">Personalizar por mi cuenta</string>
+    <string name="onboarding_qs_custom_desc">Abrir el Estudio y elegir cualquier nivel HSK o lista propia</string>
+
+    <!-- Guía rápida -->
+    <string name="guide_title">Guía rápida</string>
+    <string name="guide_subtitle">Todo lo que necesitas para aprovechar MandarinWidget al máximo.</string>
+    <string name="guide_hidden_title">Modo oculto progresivo</string>
+    <string name="guide_hidden_body">En modo oculto progresivo, el widget muestra primero solo el Hanzi. Toca una vez para ver el Pinyin, otra para el significado y una tercera para abrir el detalle o tu diccionario.</string>
+    <string name="guide_srs_title">Otra palabra (↻) vs. Ya la sé (✓)</string>
+    <string name="guide_srs_body">Toca ↻ para cambiar de palabra sin alterar tu progreso. Toca ✓ cuando conozcas una palabra: entrará en enfriamiento SRS creciente (1d → 3d → 7d → 21d → 60d → Dominada en Estándar).</string>
+    <string name="guide_lockscreen_title">Pantalla de inicio y bloqueo</string>
+    <string name="guide_lockscreen_body">Usa Añadir widget en el Estudio para fijarlo en la pantalla de inicio. En la pantalla de bloqueo: en Android 15/16+ compatible desliza a la izquierda y toca +. En dispositivos Samsung Galaxy usa la personalización de One UI o Good Lock → LockStar. Prueba la plantilla Translúcido bloqueo para mejor legibilidad.</string>
+    <string name="guide_import_title">Importar listas personalizadas</string>
+    <string name="guide_import_body">En la pestaña Vocabulario, importa archivos o pega texto en JSON mandarinwidget.v1, CSV/TSV, exportaciones de Anki, tarjetas de Pleco (cabeceras // Categoría) o solo Hanzi por línea: el pinyin, significado y tradicional faltantes se autocompletan con el diccionario HSK local.</string>
+    <string name="guide_pleco_title">Pleco y diccionarios web</string>
+    <string name="guide_pleco_body">Si Pleco está instalado, MandarinWidget abre las entradas directamente vía plecoapi://. Si no lo está, abre automáticamente tu diccionario web preferido (MDBG, Wiktionary, Dong Chinese, YellowBridge o una URL personalizada con {hanzi}).</string>
+    <string name="guide_got_it">Entendido</string>
 </resources>

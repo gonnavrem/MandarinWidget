@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +79,7 @@ fun VocabularyScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val dataVersion by repository.dataVersion.collectAsState()
     val settings by repository.settings.collectAsState()
@@ -495,7 +497,7 @@ fun VocabularyScreen(
                     }
                     Toast.makeText(
                         context,
-                        context.getString(R.string.vocab_import_success, preview.entries.size),
+                        resources.getString(R.string.vocab_import_success, preview.entries.size),
                         Toast.LENGTH_SHORT
                     ).show()
                     activeListId = destId
