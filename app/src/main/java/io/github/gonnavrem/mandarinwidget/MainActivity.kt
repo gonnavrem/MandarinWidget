@@ -41,6 +41,7 @@ import io.github.gonnavrem.mandarinwidget.ui.studio.WidgetStudioScreen
 import io.github.gonnavrem.mandarinwidget.ui.studio.WidgetStudioViewModel
 import io.github.gonnavrem.mandarinwidget.ui.theme.MandarinWidgetTheme
 import io.github.gonnavrem.mandarinwidget.ui.vocab.VocabularyScreen
+import io.github.gonnavrem.mandarinwidget.widget.MandarinWidgetProvider
 
 private enum class AppTab(
     val labelRes: Int,
@@ -65,32 +66,47 @@ private enum class AppTab(
 }
 
 class MainActivity : ComponentActivity() {
+    private var studioViewModel: WidgetStudioViewModel? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val appContext = applicationContext
         val repository = (application as MandarinApplication).container.repository
-        val studioViewModel = ViewModelProvider(
+        val viewModel = ViewModelProvider(
             this,
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     return WidgetStudioViewModel(
                         repository = repository,
-                        initialConfigureWidgetId = null
+                        initialConfigureWidgetId = null,
+                        resolveWidgetSizeDp = { widgetId ->
+                            MandarinWidgetProvider.resolveActiveWidgetPortraitSize(appContext, widgetId)
+                        },
+                        resolvePortraitScreenSizeDp = {
+                            MandarinWidgetProvider.resolvePortraitScreenSizeDp(appContext)
+                        }
                     ) as T
                 }
             }
         )[WidgetStudioViewModel::class.java]
+        studioViewModel = viewModel
 
         setContent {
             MandarinWidgetTheme {
                 MandarinAppShell(
                     repository = repository,
-                    studioViewModel = studioViewModel
+                    studioViewModel = viewModel
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        studioViewModel?.refreshActiveWidgetSize()
     }
 }
 

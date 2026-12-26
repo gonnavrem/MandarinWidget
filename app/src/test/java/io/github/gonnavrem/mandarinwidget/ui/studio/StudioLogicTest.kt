@@ -3,6 +3,9 @@ package io.github.gonnavrem.mandarinwidget.ui.studio
 import io.github.gonnavrem.mandarinwidget.data.repository.PoolSelector
 import io.github.gonnavrem.mandarinwidget.domain.model.SelectedListScope
 import io.github.gonnavrem.mandarinwidget.domain.model.WidgetBreakpoint
+import io.github.gonnavrem.mandarinwidget.widget.LauncherGridCalibration
+import io.github.gonnavrem.mandarinwidget.widget.LauncherGridEstimator
+import io.github.gonnavrem.mandarinwidget.widget.ResolvedWidgetSizeDp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -224,5 +227,132 @@ class StudioLogicTest {
             2245,
             SourceSelectionLogic.selectedWordCount(mixed, SelectedListScope(includeAll = true))
         )
+    }
+
+    // -------------------------------------------------------------------------
+    // Dynamic Calibrated GridSnapCalculator & Active Widget Exact Size in Studio
+    // -------------------------------------------------------------------------
+
+    @Test
+    fun dynamicGridSnapCalculator_snapsAccuratelyAcrossCalibratedPresetSizes() {
+        val calibration = LauncherGridCalibration(
+            measured2x2WidthDp = 180f,
+            measured2x2HeightDp = 184f,
+            measuredScreenWidthDp = 412f,
+            measuredScreenHeightDp = 915f,
+            measuredAtMillis = 1_000L
+        )
+        val presetSizes = LauncherGridEstimator.estimateAllPresets(calibration, 412f, 915f)
+        for (preset in GridPreset.entries) {
+            val size = presetSizes.getValue(preset)
+            assertEquals(
+                preset,
+                GridSnapCalculator.snapToNearest(size.widthDp, size.heightDp, presetSizes)
+            )
+        }
+        assertEquals(
+            GridPreset.GRID_4X1,
+            GridSnapCalculator.snapToNearest(366f, 90f, presetSizes)
+        )
+    }
+
+    @Test
+    fun studioPreviewSizeLogic_usesActualWidgetSizeSwitchesToPresetAndResetsOnNewDraft() {
+        val calibration = LauncherGridCalibration(
+            measured2x2WidthDp = 180f,
+            measured2x2HeightDp = 184f,
+            measuredScreenWidthDp = 412f,
+            measuredScreenHeightDp = 915f,
+            measuredAtMillis = 1_000L
+        )
+        val presetSizes = LauncherGridEstimator.estimateAllPresets(calibration, 412f, 915f)
+        val actualSize = ResolvedWidgetSizeDp(184f, 188f)
+
+        // Editing an active widget activates exact actual size
+        val editingState = StudioPreviewSizeLogic.applyActiveWidgetSelection(
+            state = WidgetStudioUiState(launcherCalibration = calibration),
+            mode = StudioTargetMode.EditingWidget(widgetId = 7),
+            actualSizeDp = actualSize,
+            presetSizes = presetSizes
+        )
+        assertEquals(StudioTargetMode.EditingWidget(7), editingState.mode)
+        assertEquals(actualSize, editingState.activeWidgetActualSizeDp)
+        assertTrue(editingState.useActualWidgetSize)
+        assertEquals(GridPreset.GRID_2X2, editingState.gridPreset)
+        assertEquals(actualSize, StudioPreviewSizeLogic.resolvePreviewDimensions(editingState, presetSizes))
+
+        // Selecting a grid preset turns off actual-size mode while preserving activeWidgetActualSizeDp
+        val presetState = StudioPreviewSizeLogic.applySelectGridPreset(editingState, GridPreset.GRID_4X1)
+        assertFalse(presetState.useActualWidgetSize)
+        assertEquals(GridPreset.GRID_4X1, presetState.gridPreset)
+        assertEquals(actualSize, presetState.activeWidgetActualSizeDp)
+        assertEquals(
+            presetSizes.getValue(GridPreset.GRID_4X1),
+            StudioPreviewSizeLogic.resolvePreviewDimensions(presetState, presetSizes)
+        )
+
+        // Tapping "Actual" restores the active widget's exact launcher size
+        val restoredActual = StudioPreviewSizeLogic.applyUseActualWidgetSize(presetState)
+        assertTrue(restoredActual.useActualWidgetSize)
+        assertEquals(actualSize, StudioPreviewSizeLogic.resolvePreviewDimensions(restoredActual, presetSizes))
+
+        // Configuring a widget also uses actual launcher size
+        val configureActual = ResolvedWidgetSizeDp(362f, 92f)
+        val configureState = StudioPreviewSizeLogic.applyActiveWidgetSelection(
+            state = WidgetStudioUiState(launcherCalibration = calibration),
+            mode = StudioTargetMode.ConfigureWidget(widgetId = 9),
+            actualSizeDp = configureActual,
+            presetSizes = presetSizes
+        )
+        assertEquals(StudioTargetMode.ConfigureWidget(9), configureState.mode)
+        assertEquals(configureActual, configureState.activeWidgetActualSizeDp)
+        assertTrue(configureState.useActualWidgetSize)
+        assertEquals(GridPreset.GRID_4X1, configureState.gridPreset)
+        assertEquals(configureActual, StudioPreviewSizeLogic.resolvePreviewDimensions(configureState, presetSizes))
+
+        // Switching to New Draft resets actual size and flag
+        val newDraftState = StudioPreviewSizeLogic.applySelectNewDraft(configureState)
+        assertEquals(StudioTargetMode.NewDraft, newDraftState.mode)
+        assertNull(newDraftState.activeWidgetActualSizeDp)
+        assertFalse(newDraftState.useActualWidgetSize)
+
+        // When launcher reports null size for an active widget, falls back to preset size
+        val unknownSizeState = StudioPreviewSizeLogic.applyActiveWidgetSelection(
+            state = WidgetStudioUiState(gridPreset = GridPreset.GRID_2X2),
+            mode = StudioTargetMode.EditingWidget(widgetId = 12),
+            actualSizeDp = null,
+            presetSizes = presetSizes
+        )
+        assertNull(unknownSizeState.activeWidgetActualSizeDp)
+        assertFalse(unknownSizeState.useActualWidgetSize)
+        assertEquals(
+            presetSizes.getValue(GridPreset.GRID_2X2),
+            StudioPreviewSizeLogic.resolvePreviewDimensions(unknownSizeState, presetSizes)
+        )
+
+        // When launcher size becomes available later on resume, actual-size mode activates automatically
+        val refreshedLater = StudioPreviewSizeLogic.applyRefreshedActiveWidgetSize(
+            state = unknownSizeState,
+            refreshedSizeDp = ResolvedWidgetSizeDp(360f, 90f),
+            presetSizes = presetSizes
+        )
+        assertEquals(ResolvedWidgetSizeDp(360f, 90f), refreshedLater.activeWidgetActualSizeDp)
+        assertTrue(refreshedLater.useActualWidgetSize)
+        assertEquals(GridPreset.GRID_4X1, refreshedLater.gridPreset)
+        assertEquals(
+            ResolvedWidgetSizeDp(360f, 90f),
+            StudioPreviewSizeLogic.resolvePreviewDimensions(refreshedLater, presetSizes)
+        )
+
+        // If user explicitly switched to a preset, a subsequent refresh updates actualSize without hijacking preset mode
+        val userPickedPreset = StudioPreviewSizeLogic.applySelectGridPreset(refreshedLater, GridPreset.GRID_2X2)
+        val refreshedWhileInPreset = StudioPreviewSizeLogic.applyRefreshedActiveWidgetSize(
+            state = userPickedPreset,
+            refreshedSizeDp = ResolvedWidgetSizeDp(364f, 92f),
+            presetSizes = presetSizes
+        )
+        assertEquals(ResolvedWidgetSizeDp(364f, 92f), refreshedWhileInPreset.activeWidgetActualSizeDp)
+        assertFalse(refreshedWhileInPreset.useActualWidgetSize)
+        assertEquals(GridPreset.GRID_2X2, refreshedWhileInPreset.gridPreset)
     }
 }

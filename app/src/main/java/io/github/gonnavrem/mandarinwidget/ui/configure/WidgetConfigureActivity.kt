@@ -12,6 +12,7 @@ import io.github.gonnavrem.mandarinwidget.MandarinApplication
 import io.github.gonnavrem.mandarinwidget.ui.studio.WidgetStudioScreen
 import io.github.gonnavrem.mandarinwidget.ui.studio.WidgetStudioViewModel
 import io.github.gonnavrem.mandarinwidget.ui.theme.MandarinWidgetTheme
+import io.github.gonnavrem.mandarinwidget.widget.MandarinWidgetProvider
 
 /**
  * Launcher and Lock Screen widget configuration entry point (`APPWIDGET_CONFIGURE`).
@@ -20,6 +21,7 @@ import io.github.gonnavrem.mandarinwidget.ui.theme.MandarinWidgetTheme
 class WidgetConfigureActivity : ComponentActivity() {
 
     private var appWidgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var studioViewModel: WidgetStudioViewModel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,17 +39,25 @@ class WidgetConfigureActivity : ComponentActivity() {
             return
         }
 
+        val appContext = applicationContext
         val repository = MandarinApplication.from(this).container.repository
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 return WidgetStudioViewModel(
                     repository = repository,
-                    initialConfigureWidgetId = appWidgetId
+                    initialConfigureWidgetId = appWidgetId,
+                    resolveWidgetSizeDp = { widgetId ->
+                        MandarinWidgetProvider.resolveActiveWidgetPortraitSize(appContext, widgetId)
+                    },
+                    resolvePortraitScreenSizeDp = {
+                        MandarinWidgetProvider.resolvePortraitScreenSizeDp(appContext)
+                    }
                 ) as T
             }
         }
         val viewModel = ViewModelProvider(this, factory)[WidgetStudioViewModel::class.java]
+        studioViewModel = viewModel
 
         enableEdgeToEdge()
         setContent {
@@ -65,5 +75,10 @@ class WidgetConfigureActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        studioViewModel?.refreshActiveWidgetSize()
     }
 }

@@ -18,7 +18,7 @@
         android:orientation="horizontal"
         android:paddingStart="12dp"
         android:paddingTop="8dp"
-        android:paddingEnd="8dp"
+        android:paddingEnd="10dp"
         android:paddingBottom="8dp">
 
         <LinearLayout
@@ -32,22 +32,12 @@
             android:orientation="horizontal">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:id="@+id/widget_hanzi_container"
+                android:layout_width="96dp"
                 android:layout_height="match_parent"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="8dp"
                 android:gravity="center"
-                android:minWidth="64dp"
                 android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/widget_badge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:letterSpacing="0.06"
-                    android:maxLines="1"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
 
                 <ImageView
                     android:id="@+id/widget_hanzi_image"
@@ -55,18 +45,9 @@
                     android:layout_height="wrap_content"
                     android:adjustViewBounds="true"
                     android:contentDescription="@string/widget_cd_hanzi"
-                    android:maxWidth="112dp"
-                    android:maxHeight="44dp"
+                    android:maxWidth="114dp"
+                    android:maxHeight="40dp"
                     android:scaleType="fitCenter" />
-
-                <TextView
-                    android:id="@+id/widget_traditional"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textSize="10sp"
-                    android:visibility="gone" />
             </LinearLayout>
 
             <LinearLayout
@@ -81,18 +62,21 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/widget_meaning"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:lineSpacingMultiplier="0.92"
                     android:maxLines="2"
-                    android:textSize="12sp" />
+                    android:textSize="10.5sp" />
 
                 <LinearLayout
                     android:id="@+id/widget_reveal_hint_row"
@@ -126,42 +110,86 @@
             android:id="@+id/widget_actions_container"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_marginStart="6dp"
-            android:gravity="center"
-            android:orientation="horizontal">
+            android:layout_marginStart="8dp"
+            android:gravity="center_horizontal|top"
+            android:orientation="vertical">
 
             <ImageView
                 android:id="@+id/widget_btn_speak"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:contentDescription="@string/widget_cd_speak"
                 android:focusable="true"
-                android:padding="4dp"
+                android:padding="2dp"
                 android:src="@drawable/ic_widget_speak" />
+
+            <FrameLayout
+                android:id="@+id/widget_action_spacer_1"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
             <ImageView
                 android:id="@+id/widget_btn_reroll"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:contentDescription="@string/widget_cd_reroll"
                 android:focusable="true"
-                android:padding="4dp"
+                android:padding="2dp"
                 android:src="@drawable/ic_widget_reroll" />
+
+            <FrameLayout
+                android:id="@+id/widget_action_spacer_2"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
             <ImageView
                 android:id="@+id/widget_btn_known"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:contentDescription="@string/widget_cd_known"
                 android:focusable="true"
-                android:padding="4dp"
+                android:padding="2dp"
                 android:src="@drawable/ic_widget_check" />
         </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="20dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.06"
+            android:maxLines="1"
+            android:textSize="8.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_traditional"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textSize="9sp"
+            android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>

@@ -22,6 +22,7 @@ import io.github.gonnavrem.mandarinwidget.domain.model.WidgetInstanceState
 import io.github.gonnavrem.mandarinwidget.domain.model.WidgetTemplate
 import io.github.gonnavrem.mandarinwidget.domain.model.WordProgress
 import io.github.gonnavrem.mandarinwidget.domain.srs.SrsEngine
+import io.github.gonnavrem.mandarinwidget.widget.LauncherGridCalibration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +57,8 @@ class MandarinRepository(
     val isSeeded: StateFlow<Boolean> = _isSeeded.asStateFlow()
 
     val settings: StateFlow<GlobalSettings> = settingsStore.settings
+    val launcherGridCalibration: StateFlow<LauncherGridCalibration?> =
+        settingsStore.launcherGridCalibration
 
     private fun notifyDataChanged() {
         _dataVersion.update { it + 1L }
@@ -81,6 +84,14 @@ class MandarinRepository(
 
     fun updateSettings(transform: (GlobalSettings) -> GlobalSettings): GlobalSettings {
         return settingsStore.update(transform)
+    }
+
+    fun currentLauncherGridCalibration(): LauncherGridCalibration? {
+        return settingsStore.currentLauncherGridCalibration()
+    }
+
+    fun saveLauncherGridCalibration(calibration: LauncherGridCalibration): LauncherGridCalibration {
+        return settingsStore.saveLauncherGridCalibration(calibration)
     }
 
     // -------------------------------------------------------------------------

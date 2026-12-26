@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Bundle
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
@@ -13,6 +15,7 @@ import android.widget.RemoteViews
 import io.github.gonnavrem.mandarinwidget.MandarinApplication
 import io.github.gonnavrem.mandarinwidget.R
 import io.github.gonnavrem.mandarinwidget.ui.detail.WordDetailActivity
+import io.github.gonnavrem.mandarinwidget.data.prefs.SettingsStore
 import io.github.gonnavrem.mandarinwidget.data.repository.MandarinRepository
 import io.github.gonnavrem.mandarinwidget.data.repository.PoolSelector
 import io.github.gonnavrem.mandarinwidget.domain.dictionary.DictionaryLauncher
@@ -28,6 +31,7 @@ import io.github.gonnavrem.mandarinwidget.domain.pinyin.PinyinUtils
 import io.github.gonnavrem.mandarinwidget.widget.render.HanziBitmapRenderer
 import io.github.gonnavrem.mandarinwidget.widget.render.WidgetSurfaceRenderer
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 class MandarinWidgetProvider : AppWidgetProvider() {
@@ -53,6 +57,30 @@ class MandarinWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        val pendingResult = goAsync()
+        val container = MandarinApplication.from(context).container
+        container.applicationScope.launch {
+            try {
+                container.repository.ensureSeededBlocking()
+                renderAndPushWidget(
+                    context = context,
+                    appWidgetManager = appWidgetManager,
+                    repository = container.repository,
+                    widgetId = appWidgetId,
+                    optionsOverride = newOptions
+                )
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         if (appWidgetIds.isEmpty()) return
         val pendingResult = goAsync()
@@ -60,6 +88,7 @@ class MandarinWidgetProvider : AppWidgetProvider() {
         container.applicationScope.launch {
             try {
                 for (widgetId in appWidgetIds) {
+                    newlyCreatedWidgetTimes.remove(widgetId)
                     container.repository.deleteWidgetInstance(widgetId)
                 }
                 WidgetRotationWorker.syncSchedule(context, container.repository.getAllWidgetInstances())
@@ -237,14 +266,19 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                     recentWordIds = recent
                 )
                 container.repository.upsertWidgetInstance(state)
+                markWidgetNewlyCreated(widgetId, now)
                 if (initialWord != null) {
                     container.repository.recordWordShown(initialWord.simplified, now)
                 }
+                val appWidgetManager = AppWidgetManager.getInstance(context)
+                val options = appWidgetManager.getAppWidgetOptions(widgetId)
+                tryCaptureInitialCalibration(context, container.settingsStore, widgetId, options)
                 pushWidgetViews(
                     context,
-                    AppWidgetManager.getInstance(context),
+                    appWidgetManager,
                     state,
-                    initialWord
+                    initialWord,
+                    optionsOverride = options
                 )
                 WidgetRotationWorker.syncSchedule(context, container.repository.getAllWidgetInstances())
             } finally {
@@ -299,6 +333,35 @@ class MandarinWidgetProvider : AppWidgetProvider() {
         private const val RC_MARK_KNOWN = 3
         private const val RC_SPEAK_TTS = 4
 
+        /**
+         * Tracks newly created widget IDs and their creation timestamps so initial 2×2
+         * calibration is captured once on placement and never overwritten by later user resizes.
+         */
+        private val newlyCreatedWidgetTimes = ConcurrentHashMap<Int, Long>()
+
+        fun markWidgetNewlyCreated(widgetId: Int, nowMillis: Long = System.currentTimeMillis()) {
+            if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                newlyCreatedWidgetTimes[widgetId] = nowMillis
+            }
+        }
+
+        fun resolvePortraitScreenSizeDp(context: Context): Pair<Float, Float> {
+            val configuration = context.resources.configuration
+            return LauncherGridEstimator.resolvePortraitScreenDimensions(
+                rawScreenWidthDp = configuration.screenWidthDp.toFloat(),
+                rawScreenHeightDp = configuration.screenHeightDp.toFloat()
+            )
+        }
+
+        fun resolveActiveWidgetPortraitSize(
+            context: Context,
+            widgetId: Int
+        ): ResolvedWidgetSizeDp? {
+            if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return null
+            val options = AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId)
+            return extractPortraitSize(options)
+        }
+
         fun updateWidget(context: Context, widgetId: Int) {
             val container = MandarinApplication.from(context).container
             val appWidgetManager = AppWidgetManager.getInstance(context)
@@ -320,9 +383,14 @@ class MandarinWidgetProvider : AppWidgetProvider() {
             context: Context,
             appWidgetManager: AppWidgetManager,
             repository: MandarinRepository,
-            widgetId: Int
+            widgetId: Int,
+            optionsOverride: Bundle? = null
         ) {
             val state = ensureWidgetState(repository, widgetId)
+            val options = optionsOverride ?: appWidgetManager.getAppWidgetOptions(widgetId)
+            val settingsStore = MandarinApplication.from(context).container.settingsStore
+            tryCaptureInitialCalibration(context, settingsStore, widgetId, options)
+
             var word = state.currentWordId?.let { repository.getWordById(it) }
             var finalState = state
             if (word == null) {
@@ -340,7 +408,7 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                     repository.recordWordShown(word.simplified, now)
                 }
             }
-            pushWidgetViews(context, appWidgetManager, finalState, word)
+            pushWidgetViews(context, appWidgetManager, finalState, word, optionsOverride = options)
         }
 
         private fun ensureWidgetState(
@@ -365,33 +433,131 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                 recentWordIds = recent
             )
             repository.upsertWidgetInstance(newState)
+            markWidgetNewlyCreated(widgetId, now)
             if (initialWord != null) {
                 repository.recordWordShown(initialWord.simplified, now)
             }
             return newState
         }
 
+        private fun tryCaptureInitialCalibration(
+            context: Context,
+            settingsStore: SettingsStore,
+            widgetId: Int,
+            options: Bundle?
+        ) {
+            val createdAt = newlyCreatedWidgetTimes[widgetId] ?: return
+            val now = System.currentTimeMillis()
+            if (now - createdAt > LauncherGridEstimator.INITIAL_CAPTURE_WINDOW_MILLIS) {
+                newlyCreatedWidgetTimes.remove(widgetId)
+                return
+            }
+            val portraitSize = extractPortraitSize(options) ?: return
+            // Consume on the first non-empty options observation so subsequent user resizes never calibrate.
+            newlyCreatedWidgetTimes.remove(widgetId)
+
+            val (portraitScreenW, portraitScreenH) = resolvePortraitScreenSizeDp(context)
+            if (LauncherGridEstimator.shouldCaptureInitialCalibration(
+                    createdAtMillis = createdAt,
+                    nowMillis = now,
+                    portraitSize = portraitSize,
+                    portraitScreenWidthDp = portraitScreenW
+                )
+            ) {
+                settingsStore.saveLauncherGridCalibration(
+                    LauncherGridCalibration(
+                        measured2x2WidthDp = portraitSize.widthDp,
+                        measured2x2HeightDp = portraitSize.heightDp,
+                        measuredScreenWidthDp = portraitScreenW,
+                        measuredScreenHeightDp = portraitScreenH,
+                        measuredAtMillis = now
+                    )
+                )
+            }
+        }
+
+        private fun extractPortraitSize(options: Bundle?): ResolvedWidgetSizeDp? {
+            if (options == null) return null
+            val rawSizes: List<SizeF>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+            }
+            val resolvedSizes = rawSizes.orEmpty().map { ResolvedWidgetSizeDp(it.width, it.height) }
+            val minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+            val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+            val maxW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)
+            val minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+            return LauncherGridEstimator.selectPortraitSize(
+                sizes = resolvedSizes,
+                minWidthDp = minW,
+                maxHeightDp = maxH,
+                maxWidthDp = maxW,
+                minHeightDp = minH
+            )
+        }
+
         private fun pushWidgetViews(
             context: Context,
             appWidgetManager: AppWidgetManager,
             state: WidgetInstanceState,
-            word: VocabWord?
+            word: VocabWord?,
+            optionsOverride: Bundle? = null
         ) {
-            val sizeMap: Map<SizeF, RemoteViews> = mapOf(
-                SizeF(100f, 40f) to buildBreakpointViews(
-                    context, state, word, WidgetBreakpoint.COMPACT, 150f, 80f
-                ),
-                SizeF(161f, 40f) to buildBreakpointViews(
-                    context, state, word, WidgetBreakpoint.WIDE_STRIP, 280f, 80f
-                ),
-                SizeF(100f, 96f) to buildBreakpointViews(
-                    context, state, word, WidgetBreakpoint.SQUARE, 180f, 180f
-                ),
-                SizeF(191f, 96f) to buildBreakpointViews(
-                    context, state, word, WidgetBreakpoint.EXPANDED_CARD, 300f, 200f
+            val options = optionsOverride ?: appWidgetManager.getAppWidgetOptions(state.widgetId)
+            val reportedSizes = extractReportedSizes(options)
+            val sizeMap: Map<SizeF, RemoteViews> = if (reportedSizes.isNotEmpty()) {
+                reportedSizes.associateWith { size ->
+                    val breakpoint = WidgetInteractionLogic.resolveBreakpoint(size.width, size.height)
+                    buildBreakpointViews(
+                        context = context,
+                        state = state,
+                        word = word,
+                        breakpoint = breakpoint,
+                        surfaceWidthDp = size.width,
+                        surfaceHeightDp = size.height
+                    )
+                }
+            } else {
+                mapOf(
+                    SizeF(100f, 40f) to buildBreakpointViews(
+                        context, state, word, WidgetBreakpoint.COMPACT, 148f, 76f
+                    ),
+                    SizeF(161f, 40f) to buildBreakpointViews(
+                        context, state, word, WidgetBreakpoint.WIDE_STRIP, 304f, 76f
+                    ),
+                    SizeF(100f, 121f) to buildBreakpointViews(
+                        context, state, word, WidgetBreakpoint.SQUARE, 164f, 160f
+                    ),
+                    SizeF(211f, 121f) to buildBreakpointViews(
+                        context, state, word, WidgetBreakpoint.EXPANDED_CARD, 312f, 168f
+                    )
                 )
-            )
+            }
             appWidgetManager.updateAppWidget(state.widgetId, RemoteViews(sizeMap))
+        }
+
+        private fun extractReportedSizes(options: Bundle?): List<SizeF> {
+            if (options == null) return emptyList()
+            val sizes: List<SizeF>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+            }
+            val valid = sizes.orEmpty().filter { it.width > 0f && it.height > 0f }.distinct()
+            if (valid.isNotEmpty()) return valid
+
+            val minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+            val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+            val maxW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)
+            val minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+            val fallback = buildList {
+                if (minW > 0 && maxH > 0) add(SizeF(minW.toFloat(), maxH.toFloat()))
+                if (maxW > 0 && minH > 0) add(SizeF(maxW.toFloat(), minH.toFloat()))
+            }.distinct()
+            return fallback
         }
 
         private fun buildBreakpointViews(
@@ -458,6 +624,19 @@ class MandarinWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.widget_reveal_icon, "setColorFilter", colors.meaningColorArgb)
 
             val anyActionInContainer = if (breakpoint == WidgetBreakpoint.COMPACT || breakpoint == WidgetBreakpoint.WIDE_STRIP) {
+                val (showSpacer1, showSpacer2) = WidgetInteractionLogic.resolveSingleRowActionSpacers(
+                    showSpeak = showSpeak,
+                    showReroll = showReroll,
+                    showKnown = showKnown
+                )
+                views.setViewVisibility(
+                    R.id.widget_action_spacer_1,
+                    if (showSpacer1) View.VISIBLE else View.GONE
+                )
+                views.setViewVisibility(
+                    R.id.widget_action_spacer_2,
+                    if (showSpacer2) View.VISIBLE else View.GONE
+                )
                 showReroll || showKnown || showSpeak
             } else {
                 showReroll || showKnown
@@ -482,12 +661,25 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                 return views
             }
 
+            val metrics = WidgetInteractionLogic.resolveLayoutMetrics(
+                breakpoint = breakpoint,
+                widthDp = surfaceWidthDp,
+                heightDp = surfaceHeightDp,
+                config = config,
+                revealStage = state.revealStage
+            )
+
             // 5. Level badge (clean typographic label, no box) & optional traditional form
             if (breakpoint != WidgetBreakpoint.COMPACT) {
                 val badgeText = word.level.trim()
                 if (config.showLevelBadge && badgeText.isNotEmpty()) {
                     views.setViewVisibility(R.id.widget_badge, View.VISIBLE)
                     views.setTextViewText(R.id.widget_badge, badgeText)
+                    views.setTextViewTextSize(
+                        R.id.widget_badge,
+                        TypedValue.COMPLEX_UNIT_SP,
+                        metrics.badgeSizeSp
+                    )
                     views.setTextColor(
                         R.id.widget_badge,
                         WidgetSurfaceRenderer.applyAlpha(colors.accentColorArgb, 0.85f)
@@ -506,13 +698,15 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            // 6. Hanzi bitmap rendering (with extra focus scale in hidden-mode stage 0)
-            val (hanziMaxWDp, hanziMaxHDp, baseHanziScale) = when (breakpoint) {
-                WidgetBreakpoint.COMPACT -> Triple(112f, 34f, 0.76f)
-                WidgetBreakpoint.WIDE_STRIP -> Triple(112f, 44f, 0.86f)
-                WidgetBreakpoint.SQUARE -> Triple(156f, 58f, 0.96f)
-                WidgetBreakpoint.EXPANDED_CARD -> Triple(264f, 84f, 1.08f)
+            if (breakpoint == WidgetBreakpoint.WIDE_STRIP) {
+                views.setViewLayoutWidth(
+                    R.id.widget_hanzi_container,
+                    metrics.hanziMaxWidthDp,
+                    TypedValue.COMPLEX_UNIT_DIP
+                )
             }
+
+            // 6. Hanzi bitmap rendering (with extra focus scale in hidden-mode stage 0)
             val hanziBoost = WidgetInteractionLogic.hanziScaleBoost(
                 config.displayMode,
                 state.revealStage,
@@ -525,9 +719,9 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                 pinyin = word.pinyin,
                 config = config,
                 resolvedColors = colors,
-                maxWidthPx = (hanziMaxWDp * density).roundToInt(),
-                maxHeightPx = (hanziMaxHDp * density).roundToInt(),
-                scaleMultiplier = baseHanziScale * hanziBoost
+                maxWidthPx = (metrics.hanziMaxWidthDp * density).roundToInt(),
+                maxHeightPx = (metrics.hanziMaxHeightDp * density).roundToInt(),
+                scaleMultiplier = metrics.baseHanziScale * hanziBoost
             )
             views.setViewVisibility(R.id.widget_hanzi_image, View.VISIBLE)
             views.setImageViewBitmap(R.id.widget_hanzi_image, hanziBitmap)
@@ -539,24 +733,8 @@ class MandarinWidgetProvider : AppWidgetProvider() {
                 word.primaryMeaning.isNotBlank()
             val showHint = WidgetInteractionLogic.shouldShowRevealHint(config.displayMode, state.revealStage)
 
-            val (pinyinSp, meaningSp) = when (breakpoint) {
-                WidgetBreakpoint.COMPACT -> Pair(
-                    config.pinyinSizeSp.coerceIn(10f, 14f),
-                    config.meaningSizeSp.coerceIn(9f, 12f)
-                )
-                WidgetBreakpoint.WIDE_STRIP -> Pair(
-                    config.pinyinSizeSp.coerceIn(11f, 16f),
-                    config.meaningSizeSp.coerceIn(10f, 14f)
-                )
-                WidgetBreakpoint.SQUARE -> Pair(
-                    config.pinyinSizeSp.coerceIn(12f, 18f),
-                    config.meaningSizeSp.coerceIn(11f, 15f)
-                )
-                WidgetBreakpoint.EXPANDED_CARD -> Pair(
-                    config.pinyinSizeSp.coerceIn(13f, 22f),
-                    config.meaningSizeSp.coerceIn(11f, 18f)
-                )
-            }
+            val pinyinSp = metrics.pinyinSizeSp
+            val meaningSp = metrics.meaningSizeSp
 
             if (showPinyin) {
                 views.setViewVisibility(R.id.widget_pinyin, View.VISIBLE)
@@ -578,6 +756,7 @@ class MandarinWidgetProvider : AppWidgetProvider() {
 
             if (showMeaning) {
                 views.setViewVisibility(R.id.widget_meaning, View.VISIBLE)
+                views.setInt(R.id.widget_meaning, "setMaxLines", metrics.meaningMaxLines)
                 views.setTextViewTextSize(R.id.widget_meaning, TypedValue.COMPLEX_UNIT_SP, meaningSp)
                 views.setTextViewText(R.id.widget_meaning, word.primaryMeaning)
                 views.setTextColor(R.id.widget_meaning, colors.meaningColorArgb)

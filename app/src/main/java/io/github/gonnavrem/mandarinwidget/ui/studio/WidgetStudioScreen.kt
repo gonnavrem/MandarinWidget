@@ -230,9 +230,13 @@ fun WidgetStudioScreen(
                     word = state.previewWord,
                     revealStage = state.previewRevealStage,
                     gridPreset = state.gridPreset,
+                    activeWidgetActualSizeDp = state.activeWidgetActualSizeDp,
+                    useActualWidgetSize = state.useActualWidgetSize,
+                    launcherCalibration = state.launcherCalibration,
                     backdrop = state.backdrop,
                     onBackdropChange = { viewModel.setBackdrop(it) },
                     onGridPresetChange = { viewModel.setGridPreset(it) },
+                    onUseActualWidgetSize = { viewModel.useActualWidgetSize() },
                     onCardTap = {
                         val opened = viewModel.onPreviewCardTap()
                         if (opened) {

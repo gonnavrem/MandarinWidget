@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,22 +41,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -69,6 +77,9 @@ import io.github.gonnavrem.mandarinwidget.domain.model.VocabWord
 import io.github.gonnavrem.mandarinwidget.domain.model.WidgetBreakpoint
 import io.github.gonnavrem.mandarinwidget.domain.model.WidgetConfig
 import io.github.gonnavrem.mandarinwidget.domain.pinyin.PinyinUtils
+import io.github.gonnavrem.mandarinwidget.widget.LauncherGridCalibration
+import io.github.gonnavrem.mandarinwidget.widget.LauncherGridEstimator
+import io.github.gonnavrem.mandarinwidget.widget.ResolvedWidgetSizeDp
 import io.github.gonnavrem.mandarinwidget.widget.WidgetInteractionLogic
 import io.github.gonnavrem.mandarinwidget.widget.render.HanziBitmapRenderer
 import io.github.gonnavrem.mandarinwidget.widget.render.ResolvedWidgetColors
@@ -94,21 +105,58 @@ fun WidgetPreviewCanvas(
     onReroll: () -> Unit,
     onMarkKnown: () -> Unit,
     onSpeakTts: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    activeWidgetActualSizeDp: ResolvedWidgetSizeDp? = null,
+    useActualWidgetSize: Boolean = false,
+    launcherCalibration: LauncherGridCalibration? = null,
+    onUseActualWidgetSize: () -> Unit = {}
 ) {
     val density = LocalDensity.current
-    var isDragging by remember { mutableStateOf(false) }
-    var dragWidthDp by remember(gridPreset) { mutableFloatStateOf(gridPreset.widthDp) }
-    var dragHeightDp by remember(gridPreset) { mutableFloatStateOf(gridPreset.heightDp) }
+    val configuration = LocalConfiguration.current
+    val (portraitScreenWidthDp, portraitScreenHeightDp) = remember(
+        configuration.screenWidthDp,
+        configuration.screenHeightDp
+    ) {
+        LauncherGridEstimator.resolvePortraitScreenDimensions(
+            rawScreenWidthDp = configuration.screenWidthDp.toFloat(),
+            rawScreenHeightDp = configuration.screenHeightDp.toFloat()
+        )
+    }
 
-    val activeWidthDp = if (isDragging) dragWidthDp else gridPreset.widthDp
-    val activeHeightDp = if (isDragging) dragHeightDp else gridPreset.heightDp
+    val presetSizes = remember(launcherCalibration, portraitScreenWidthDp, portraitScreenHeightDp) {
+        LauncherGridEstimator.estimateAllPresets(
+            calibration = launcherCalibration,
+            screenWidthDp = portraitScreenWidthDp,
+            screenHeightDp = portraitScreenHeightDp
+        )
+    }
+
+    val showingActualSize = useActualWidgetSize && activeWidgetActualSizeDp != null
+    val targetSize = remember(useActualWidgetSize, activeWidgetActualSizeDp, gridPreset, presetSizes) {
+        StudioPreviewSizeLogic.resolvePreviewDimensions(
+            useActualWidgetSize = useActualWidgetSize,
+            activeWidgetActualSizeDp = activeWidgetActualSizeDp,
+            gridPreset = gridPreset,
+            presetSizes = presetSizes
+        )
+    }
+
+    var isDragging by remember { mutableStateOf(false) }
+    var dragWidthDp by remember { mutableFloatStateOf(targetSize.widthDp) }
+    var dragHeightDp by remember { mutableFloatStateOf(targetSize.heightDp) }
+
+    val activeWidthDp = if (isDragging) dragWidthDp else targetSize.widthDp
+    val activeHeightDp = if (isDragging) dragHeightDp else targetSize.heightDp
     val activeBreakpoint = WidgetInteractionLogic.resolveBreakpoint(activeWidthDp, activeHeightDp)
     val snappedPreset = if (isDragging) {
-        GridSnapCalculator.snapToNearest(activeWidthDp, activeHeightDp)
+        GridSnapCalculator.snapToNearest(activeWidthDp, activeHeightDp, presetSizes)
     } else {
         gridPreset
     }
+
+    val currentTargetSize by rememberUpdatedState(targetSize)
+    val currentPresetSizes by rememberUpdatedState(presetSizes)
+    val currentOnGridPresetChange by rememberUpdatedState(onGridPresetChange)
 
     val backdropBrush = when (backdrop) {
         PreviewBackdrop.LIGHT_HOME -> Brush.linearGradient(
@@ -198,77 +246,118 @@ fun WidgetPreviewCanvas(
                         Color.White.copy(alpha = 0.72f)
                     }
                 ) {
-                    Text(
-                        text = stringResource(
+                    val badgeText = if (!isDragging && showingActualSize) {
+                        stringResource(
+                            R.string.studio_size_badge_actual,
+                            breakpointLabel(activeBreakpoint),
+                            activeWidthDp.roundToInt(),
+                            activeHeightDp.roundToInt()
+                        )
+                    } else {
+                        stringResource(
                             R.string.studio_size_badge,
                             snappedPreset.label,
                             breakpointLabel(activeBreakpoint),
                             activeWidthDp.roundToInt(),
                             activeHeightDp.roundToInt()
-                        ),
+                        )
+                    }
+                    Text(
+                        text = badgeText,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (forceDarkMode) Color.White else Color(0xFF1E293B),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
 
-                // Resizable widget preview frame + edge/corner drag handles
+                // Resizable widget preview frame + edge/corner drag handles (Guard 4: scaled to fit width)
                 val resizeHandleCd = stringResource(R.string.studio_cd_resize_handle)
-                Box(
-                    modifier = Modifier.padding(4.dp),
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
+                    val maxRenderWidthDp = LauncherGridEstimator.computeMaxPreviewRenderWidthDp(maxWidth.value)
+                    val visualScale = LauncherGridEstimator.computePreviewVisualScale(
+                        activeWidthDp = activeWidthDp,
+                        maxRenderWidthDp = maxRenderWidthDp
+                    )
+                    val currentVisualScale by rememberUpdatedState(visualScale)
+                    val scaledWidthDp = activeWidthDp * visualScale
+                    val scaledHeightDp = activeHeightDp * visualScale
+
                     Box(
                         modifier = Modifier
-                            .width(activeWidthDp.dp + 18.dp)
-                            .height(activeHeightDp.dp + 18.dp)
+                            .width(scaledWidthDp.dp + 18.dp)
+                            .height(scaledHeightDp.dp + 18.dp)
                     ) {
-                        WidgetSurfacePreviewCard(
-                            config = config,
-                            word = word,
-                            revealStage = revealStage,
-                            widthDp = activeWidthDp,
-                            heightDp = activeHeightDp,
-                            breakpoint = activeBreakpoint,
-                            forceDarkMode = forceDarkMode,
-                            onCardTap = onCardTap,
-                            onReroll = onReroll,
-                            onMarkKnown = onMarkKnown,
-                            onSpeakTts = onSpeakTts,
+                        Box(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .width(activeWidthDp.dp)
-                                .height(activeHeightDp.dp)
-                        )
+                                .size(scaledWidthDp.dp, scaledHeightDp.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .wrapContentSize(align = Alignment.TopStart, unbounded = true)
+                                    .size(activeWidthDp.dp, activeHeightDp.dp)
+                                    .graphicsLayer {
+                                        scaleX = visualScale
+                                        scaleY = visualScale
+                                        transformOrigin = TransformOrigin(0f, 0f)
+                                    }
+                            ) {
+                                WidgetSurfacePreviewCard(
+                                    config = config,
+                                    word = word,
+                                    revealStage = revealStage,
+                                    widthDp = activeWidthDp,
+                                    heightDp = activeHeightDp,
+                                    breakpoint = activeBreakpoint,
+                                    forceDarkMode = forceDarkMode,
+                                    onCardTap = onCardTap,
+                                    onReroll = onReroll,
+                                    onMarkKnown = onMarkKnown,
+                                    onSpeakTts = onSpeakTts,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
 
                         // Right-edge width drag handle
                         Box(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .width(18.dp)
-                                .height((activeHeightDp * 0.45f).coerceIn(28f, 64f).dp)
+                                .height((scaledHeightDp * 0.45f).coerceIn(28f, 64f).dp)
                                 .semantics { contentDescription = resizeHandleCd }
-                                .pointerInput(gridPreset, density) {
+                                .pointerInput(density) {
                                     detectDragGestures(
                                         onDragStart = {
                                             isDragging = true
-                                            dragWidthDp = gridPreset.widthDp
-                                            dragHeightDp = gridPreset.heightDp
+                                            dragWidthDp = currentTargetSize.widthDp
+                                            dragHeightDp = currentTargetSize.heightDp
                                         },
                                         onDragEnd = {
-                                            val snapped = GridSnapCalculator.snapToNearest(dragWidthDp, dragHeightDp)
+                                            val snapped = GridSnapCalculator.snapToNearest(
+                                                dragWidthDp,
+                                                dragHeightDp,
+                                                currentPresetSizes
+                                            )
                                             isDragging = false
-                                            onGridPresetChange(snapped)
+                                            currentOnGridPresetChange(snapped)
                                         },
                                         onDragCancel = {
                                             isDragging = false
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
-                                            val deltaW = dragAmount.x / density.density
+                                            val scale = currentVisualScale.coerceAtLeast(0.1f)
+                                            val deltaW = dragAmount.x / (density.density * scale)
                                             val (clampedW, clampedH) = GridSnapCalculator.clampSize(
                                                 dragWidthDp + deltaW,
-                                                dragHeightDp
+                                                dragHeightDp,
+                                                currentPresetSizes
                                             )
                                             dragWidthDp = clampedW
                                             dragHeightDp = clampedH
@@ -293,30 +382,36 @@ fun WidgetPreviewCanvas(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .width((activeWidthDp * 0.35f).coerceIn(32f, 72f).dp)
+                                .width((scaledWidthDp * 0.35f).coerceIn(32f, 72f).dp)
                                 .height(18.dp)
                                 .semantics { contentDescription = resizeHandleCd }
-                                .pointerInput(gridPreset, density) {
+                                .pointerInput(density) {
                                     detectDragGestures(
                                         onDragStart = {
                                             isDragging = true
-                                            dragWidthDp = gridPreset.widthDp
-                                            dragHeightDp = gridPreset.heightDp
+                                            dragWidthDp = currentTargetSize.widthDp
+                                            dragHeightDp = currentTargetSize.heightDp
                                         },
                                         onDragEnd = {
-                                            val snapped = GridSnapCalculator.snapToNearest(dragWidthDp, dragHeightDp)
+                                            val snapped = GridSnapCalculator.snapToNearest(
+                                                dragWidthDp,
+                                                dragHeightDp,
+                                                currentPresetSizes
+                                            )
                                             isDragging = false
-                                            onGridPresetChange(snapped)
+                                            currentOnGridPresetChange(snapped)
                                         },
                                         onDragCancel = {
                                             isDragging = false
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
-                                            val deltaH = dragAmount.y / density.density
+                                            val scale = currentVisualScale.coerceAtLeast(0.1f)
+                                            val deltaH = dragAmount.y / (density.density * scale)
                                             val (clampedW, clampedH) = GridSnapCalculator.clampSize(
                                                 dragWidthDp,
-                                                dragHeightDp + deltaH
+                                                dragHeightDp + deltaH,
+                                                currentPresetSizes
                                             )
                                             dragWidthDp = clampedW
                                             dragHeightDp = clampedH
@@ -343,28 +438,34 @@ fun WidgetPreviewCanvas(
                                 .align(Alignment.BottomEnd)
                                 .size(20.dp)
                                 .semantics { contentDescription = resizeHandleCd }
-                                .pointerInput(gridPreset, density) {
+                                .pointerInput(density) {
                                     detectDragGestures(
                                         onDragStart = {
                                             isDragging = true
-                                            dragWidthDp = gridPreset.widthDp
-                                            dragHeightDp = gridPreset.heightDp
+                                            dragWidthDp = currentTargetSize.widthDp
+                                            dragHeightDp = currentTargetSize.heightDp
                                         },
                                         onDragEnd = {
-                                            val snapped = GridSnapCalculator.snapToNearest(dragWidthDp, dragHeightDp)
+                                            val snapped = GridSnapCalculator.snapToNearest(
+                                                dragWidthDp,
+                                                dragHeightDp,
+                                                currentPresetSizes
+                                            )
                                             isDragging = false
-                                            onGridPresetChange(snapped)
+                                            currentOnGridPresetChange(snapped)
                                         },
                                         onDragCancel = {
                                             isDragging = false
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
-                                            val deltaW = dragAmount.x / density.density
-                                            val deltaH = dragAmount.y / density.density
+                                            val scale = currentVisualScale.coerceAtLeast(0.1f)
+                                            val deltaW = dragAmount.x / (density.density * scale)
+                                            val deltaH = dragAmount.y / (density.density * scale)
                                             val (clampedW, clampedH) = GridSnapCalculator.clampSize(
                                                 dragWidthDp + deltaW,
-                                                dragHeightDp + deltaH
+                                                dragHeightDp + deltaH,
+                                                currentPresetSizes
                                             )
                                             dragWidthDp = clampedW
                                             dragHeightDp = clampedH
@@ -384,9 +485,10 @@ fun WidgetPreviewCanvas(
                     }
                 }
 
-                // Two centered, non-overflowing rows of grid presets (strips row + cards row)
+                // Two centered, non-overflowing rows of grid presets (optional Actual pill + strips row / cards row)
                 val stripPresets = remember { GridPreset.entries.filter { it.rows == 1 } }
                 val cardPresets = remember { GridPreset.entries.filter { it.rows > 1 } }
+                val selectedPresetForHighlight = if (showingActualSize && !isDragging) null else gridPreset
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -394,13 +496,16 @@ fun WidgetPreviewCanvas(
                 ) {
                     GridPresetPillRow(
                         presets = stripPresets,
-                        selected = gridPreset,
+                        selected = selectedPresetForHighlight,
                         forceDarkMode = forceDarkMode,
-                        onSelect = onGridPresetChange
+                        onSelect = onGridPresetChange,
+                        showActualPill = activeWidgetActualSizeDp != null,
+                        actualPillSelected = showingActualSize && !isDragging,
+                        onSelectActual = onUseActualWidgetSize
                     )
                     GridPresetPillRow(
                         presets = cardPresets,
-                        selected = gridPreset,
+                        selected = selectedPresetForHighlight,
                         forceDarkMode = forceDarkMode,
                         onSelect = onGridPresetChange
                     )
@@ -444,20 +549,23 @@ internal fun WidgetSurfacePreviewCard(
         ).asImageBitmap()
     }
 
-    val (hanziMaxWDp, hanziMaxHDp, baseHanziScale) = when (breakpoint) {
-        WidgetBreakpoint.COMPACT -> Triple(112f, 34f, 0.76f)
-        WidgetBreakpoint.WIDE_STRIP -> Triple(112f, 44f, 0.86f)
-        WidgetBreakpoint.SQUARE -> Triple(156f, 58f, 0.96f)
-        WidgetBreakpoint.EXPANDED_CARD -> Triple(264f, 84f, 1.08f)
-    }
+    val metrics = WidgetInteractionLogic.resolveLayoutMetrics(
+        breakpoint = breakpoint,
+        widthDp = widthDp,
+        heightDp = heightDp,
+        config = config,
+        revealStage = revealStage
+    )
+    val hanziMaxWDp = metrics.hanziMaxWidthDp
+    val hanziMaxHDp = metrics.hanziMaxHeightDp
+    val baseHanziScale = metrics.baseHanziScale
     val hanziBoost = WidgetInteractionLogic.hanziScaleBoost(
         config.displayMode,
         revealStage,
         breakpoint
     )
-    val isHiddenStageZero = config.displayMode != DisplayMode.FULL_CARD && revealStage <= 0
 
-    val hanziBitmap = remember(word, config, resolvedColors, breakpoint, revealStage, density) {
+    val hanziBitmap = remember(word, config, resolvedColors, breakpoint, revealStage, density, hanziMaxWDp, hanziMaxHDp) {
         if (word == null) {
             null
         } else {
@@ -489,24 +597,8 @@ internal fun WidgetSurfacePreviewCard(
     val showHint = word != null &&
         WidgetInteractionLogic.shouldShowRevealHint(config.displayMode, revealStage)
 
-    val (pinyinSp, meaningSp) = when (breakpoint) {
-        WidgetBreakpoint.COMPACT -> Pair(
-            config.pinyinSizeSp.coerceIn(10f, 14f),
-            config.meaningSizeSp.coerceIn(9f, 12f)
-        )
-        WidgetBreakpoint.WIDE_STRIP -> Pair(
-            config.pinyinSizeSp.coerceIn(11f, 16f),
-            config.meaningSizeSp.coerceIn(10f, 14f)
-        )
-        WidgetBreakpoint.SQUARE -> Pair(
-            config.pinyinSizeSp.coerceIn(12f, 18f),
-            config.meaningSizeSp.coerceIn(11f, 15f)
-        )
-        WidgetBreakpoint.EXPANDED_CARD -> Pair(
-            config.pinyinSizeSp.coerceIn(13f, 22f),
-            config.meaningSizeSp.coerceIn(11f, 18f)
-        )
-    }
+    val pinyinSp = metrics.pinyinSizeSp
+    val meaningSp = metrics.meaningSizeSp
 
     Box(modifier = modifier) {
         Image(
@@ -538,7 +630,7 @@ internal fun WidgetSurfacePreviewCard(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
@@ -547,13 +639,14 @@ internal fun WidgetSurfacePreviewCard(
                             .fillMaxHeight()
                             .clickable(onClick = onCardTap),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically)
                     ) {
                         if (hanziBitmap != null) {
                             Image(
                                 bitmap = hanziBitmap,
                                 contentDescription = stringResource(R.string.widget_cd_hanzi),
-                                modifier = Modifier.height(30.dp)
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.heightIn(max = 28.dp)
                             )
                         }
                         if (showPinyin) {
@@ -562,15 +655,21 @@ internal fun WidgetSurfacePreviewCard(
                                 config = config,
                                 resolvedColors = resolvedColors,
                                 fontSizeSp = pinyinSp,
-                                maxLines = 1
+                                maxLines = 1,
+                                lineHeightSp = pinyinSp + 0.5f
                             )
                         }
                         if (showMeaning) {
+                            Spacer(modifier = Modifier.height(1.dp))
                             Text(
                                 text = word.primaryMeaning,
                                 color = Color(resolvedColors.meaningColorArgb),
-                                fontSize = meaningSp.sp,
-                                maxLines = 1,
+                                style = TextStyle(
+                                    fontSize = meaningSp.sp,
+                                    lineHeight = (meaningSp + 0.5f).sp,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                ),
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center
                             )
@@ -586,7 +685,8 @@ internal fun WidgetSurfacePreviewCard(
 
                     if (showReroll || showKnown || showSpeak) {
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.fillMaxHeight(),
+                            verticalArrangement = Arrangement.SpaceBetween,
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             if (showSpeak) {
@@ -595,6 +695,7 @@ internal fun WidgetSurfacePreviewCard(
                                     contentDescription = stringResource(R.string.widget_cd_speak),
                                     tint = iconTint,
                                     sizeDp = 16f,
+                                    paddingDp = 2f,
                                     onClick = onSpeakTts
                                 )
                             }
@@ -604,6 +705,7 @@ internal fun WidgetSurfacePreviewCard(
                                     contentDescription = stringResource(R.string.widget_cd_reroll),
                                     tint = iconTint,
                                     sizeDp = 16f,
+                                    paddingDp = 2f,
                                     onClick = onReroll
                                 )
                             }
@@ -613,6 +715,7 @@ internal fun WidgetSurfacePreviewCard(
                                     contentDescription = stringResource(R.string.widget_cd_known),
                                     tint = iconTint,
                                     sizeDp = 16f,
+                                    paddingDp = 2f,
                                     onClick = onMarkKnown
                                 )
                             }
@@ -622,106 +725,146 @@ internal fun WidgetSurfacePreviewCard(
             }
 
             WidgetBreakpoint.WIDE_STRIP -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable(onClick = onCardTap),
+                            .fillMaxSize()
+                            .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable(onClick = onCardTap),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (config.showLevelBadge && word.level.isNotBlank()) {
-                                LevelBadgePreview(word.level, resolvedColors)
+                            Box(
+                                modifier = Modifier
+                                    .width(hanziMaxWDp.dp)
+                                    .fillMaxHeight(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (hanziBitmap != null) {
+                                    Image(
+                                        bitmap = hanziBitmap,
+                                        contentDescription = stringResource(R.string.widget_cd_hanzi),
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.heightIn(max = 40.dp)
+                                    )
+                                }
                             }
-                            if (hanziBitmap != null) {
-                                Image(
-                                    bitmap = hanziBitmap,
-                                    contentDescription = stringResource(R.string.widget_cd_hanzi),
-                                    modifier = Modifier.height(38.dp)
-                                )
-                            }
-                            val secondaryTrad = WidgetInteractionLogic.secondaryTraditionalText(word, config.scriptMode)
-                            if (secondaryTrad != null) {
-                                Text(
-                                    text = secondaryTrad,
-                                    color = Color(resolvedColors.meaningColorArgb),
-                                    fontSize = 10.sp,
-                                    maxLines = 1
-                                )
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically)
+                            ) {
+                                if (showPinyin) {
+                                    PinyinPreviewText(
+                                        pinyin = word.pinyin,
+                                        config = config,
+                                        resolvedColors = resolvedColors,
+                                        fontSizeSp = pinyinSp,
+                                        maxLines = 1,
+                                        textAlign = TextAlign.Start,
+                                        lineHeightSp = pinyinSp + 1f
+                                    )
+                                }
+                                if (showMeaning) {
+                                    Spacer(modifier = Modifier.height(1.dp))
+                                    Text(
+                                        text = word.primaryMeaning,
+                                        color = Color(resolvedColors.meaningColorArgb),
+                                        style = TextStyle(
+                                            fontSize = meaningSp.sp,
+                                            lineHeight = (meaningSp + 0.5f).sp,
+                                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                        ),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (showHint) {
+                                    RevealHintPreviewRow(
+                                        displayMode = config.displayMode,
+                                        revealStage = revealStage,
+                                        resolvedColors = resolvedColors
+                                    )
+                                }
                             }
                         }
 
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            if (showPinyin) {
-                                PinyinPreviewText(
-                                    pinyin = word.pinyin,
-                                    config = config,
-                                    resolvedColors = resolvedColors,
-                                    fontSizeSp = pinyinSp,
-                                    maxLines = 1,
-                                    textAlign = TextAlign.Start
-                                )
-                            }
-                            if (showMeaning) {
-                                Text(
-                                    text = word.primaryMeaning,
-                                    color = Color(resolvedColors.meaningColorArgb),
-                                    fontSize = meaningSp.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            if (showHint) {
-                                RevealHintPreviewRow(
-                                    displayMode = config.displayMode,
-                                    revealStage = revealStage,
-                                    resolvedColors = resolvedColors
-                                )
+                        if (showReroll || showKnown || showSpeak) {
+                            Column(
+                                modifier = Modifier.fillMaxHeight(),
+                                verticalArrangement = Arrangement.SpaceBetween,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                if (showSpeak) {
+                                    PreviewActionIcon(
+                                        icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                                        contentDescription = stringResource(R.string.widget_cd_speak),
+                                        tint = iconTint,
+                                        sizeDp = 16f,
+                                        paddingDp = 2f,
+                                        onClick = onSpeakTts
+                                    )
+                                }
+                                if (showReroll) {
+                                    PreviewActionIcon(
+                                        icon = Icons.Rounded.Refresh,
+                                        contentDescription = stringResource(R.string.widget_cd_reroll),
+                                        tint = iconTint,
+                                        sizeDp = 16f,
+                                        paddingDp = 2f,
+                                        onClick = onReroll
+                                    )
+                                }
+                                if (showKnown) {
+                                    PreviewActionIcon(
+                                        icon = Icons.Rounded.Check,
+                                        contentDescription = stringResource(R.string.widget_cd_known),
+                                        tint = iconTint,
+                                        sizeDp = 16f,
+                                        paddingDp = 2f,
+                                        onClick = onMarkKnown
+                                    )
+                                }
                             }
                         }
                     }
 
-                    if (showReroll || showKnown || showSpeak) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            if (showSpeak) {
-                                PreviewActionIcon(
-                                    icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = stringResource(R.string.widget_cd_speak),
-                                    tint = iconTint,
-                                    sizeDp = 18f,
-                                    onClick = onSpeakTts
+                    // Top-left corner level badge & optional traditional form, vertically centered with the TTS icon
+                    val secondaryTrad = WidgetInteractionLogic.secondaryTraditionalText(word, config.scriptMode)
+                    if ((config.showLevelBadge && word.level.isNotBlank()) || secondaryTrad != null) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(start = 14.dp, top = 8.dp)
+                                .height(20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            if (config.showLevelBadge && word.level.isNotBlank()) {
+                                LevelBadgePreview(
+                                    level = word.level,
+                                    resolvedColors = resolvedColors,
+                                    fontSizeSp = metrics.badgeSizeSp
                                 )
                             }
-                            if (showReroll) {
-                                PreviewActionIcon(
-                                    icon = Icons.Rounded.Refresh,
-                                    contentDescription = stringResource(R.string.widget_cd_reroll),
-                                    tint = iconTint,
-                                    sizeDp = 18f,
-                                    onClick = onReroll
-                                )
-                            }
-                            if (showKnown) {
-                                PreviewActionIcon(
-                                    icon = Icons.Rounded.Check,
-                                    contentDescription = stringResource(R.string.widget_cd_known),
-                                    tint = iconTint,
-                                    sizeDp = 18f,
-                                    onClick = onMarkKnown
+                            if (secondaryTrad != null) {
+                                Text(
+                                    text = secondaryTrad,
+                                    color = Color(resolvedColors.meaningColorArgb),
+                                    style = TextStyle(
+                                        fontSize = 9.sp,
+                                        lineHeight = 10.sp,
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -793,7 +936,7 @@ internal fun WidgetSurfacePreviewCard(
                                 bitmap = hanziBitmap,
                                 contentDescription = stringResource(R.string.widget_cd_hanzi),
                                 contentScale = ContentScale.Fit,
-                                modifier = Modifier.heightIn(max = if (isHiddenStageZero) 50.dp else 38.dp)
+                                modifier = Modifier.heightIn(max = hanziMaxHDp.dp)
                             )
                         }
                         if (showPinyin) {
@@ -807,12 +950,15 @@ internal fun WidgetSurfacePreviewCard(
                             )
                         }
                         if (showMeaning) {
-                            Spacer(modifier = Modifier.height(1.dp))
+                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
                                 text = word.primaryMeaning,
                                 color = Color(resolvedColors.meaningColorArgb),
-                                fontSize = meaningSp.sp,
-                                lineHeight = (meaningSp + 2f).sp,
+                                style = TextStyle(
+                                    fontSize = meaningSp.sp,
+                                    lineHeight = (meaningSp + 0.5f).sp,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                ),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center
@@ -885,7 +1031,7 @@ internal fun WidgetSurfacePreviewCard(
                                     bitmap = hanziBitmap,
                                     contentDescription = stringResource(R.string.widget_cd_hanzi),
                                     contentScale = ContentScale.Fit,
-                                    modifier = Modifier.heightIn(max = if (isHiddenStageZero) 68.dp else 54.dp)
+                                    modifier = Modifier.heightIn(max = hanziMaxHDp.dp)
                                 )
                             }
                             if (showPinyin) {
@@ -899,13 +1045,16 @@ internal fun WidgetSurfacePreviewCard(
                                 )
                             }
                             if (showMeaning) {
-                                Spacer(modifier = Modifier.height(2.dp))
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = word.primaryMeaning,
                                     color = Color(resolvedColors.meaningColorArgb),
-                                    fontSize = meaningSp.sp,
-                                    lineHeight = (meaningSp + 2f).sp,
-                                    maxLines = if (heightDp >= 200f) 3 else 2,
+                                    style = TextStyle(
+                                        fontSize = meaningSp.sp,
+                                        lineHeight = (meaningSp + 0.5f).sp,
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                    ),
+                                    maxLines = metrics.meaningMaxLines,
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center
                                 )
@@ -1000,50 +1149,75 @@ internal fun WidgetSurfacePreviewCard(
 @Composable
 private fun GridPresetPillRow(
     presets: List<GridPreset>,
-    selected: GridPreset,
+    selected: GridPreset?,
     forceDarkMode: Boolean,
-    onSelect: (GridPreset) -> Unit
+    onSelect: (GridPreset) -> Unit,
+    showActualPill: Boolean = false,
+    actualPillSelected: Boolean = false,
+    onSelectActual: () -> Unit = {}
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        presets.forEach { preset ->
-            val isSelected = preset == selected
-            val containerColor = when {
-                isSelected -> MaterialTheme.colorScheme.primaryContainer
-                forceDarkMode -> Color.White.copy(alpha = 0.08f)
-                else -> Color.White.copy(alpha = 0.65f)
-            }
-            val contentColor = when {
-                isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-                forceDarkMode -> Color.White.copy(alpha = 0.85f)
-                else -> Color(0xFF1E293B)
-            }
-            val borderColor = when {
-                isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                forceDarkMode -> Color.White.copy(alpha = 0.18f)
-                else -> Color(0xFF94A3B8).copy(alpha = 0.45f)
-            }
-            Box(
-                modifier = Modifier
-                    .height(28.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(containerColor)
-                    .border(1.dp, borderColor, RoundedCornerShape(999.dp))
-                    .clickable { onSelect(preset) }
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = preset.label,
-                    color = contentColor,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1
-                )
-            }
+        if (showActualPill) {
+            SizeSelectorPill(
+                label = stringResource(R.string.studio_size_actual_pill),
+                isSelected = actualPillSelected,
+                forceDarkMode = forceDarkMode,
+                onClick = onSelectActual
+            )
         }
+        presets.forEach { preset ->
+            SizeSelectorPill(
+                label = preset.label,
+                isSelected = preset == selected,
+                forceDarkMode = forceDarkMode,
+                onClick = { onSelect(preset) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SizeSelectorPill(
+    label: String,
+    isSelected: Boolean,
+    forceDarkMode: Boolean,
+    onClick: () -> Unit
+) {
+    val containerColor = when {
+        isSelected -> MaterialTheme.colorScheme.primaryContainer
+        forceDarkMode -> Color.White.copy(alpha = 0.08f)
+        else -> Color.White.copy(alpha = 0.65f)
+    }
+    val contentColor = when {
+        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
+        forceDarkMode -> Color.White.copy(alpha = 0.85f)
+        else -> Color(0xFF1E293B)
+    }
+    val borderColor = when {
+        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+        forceDarkMode -> Color.White.copy(alpha = 0.18f)
+        else -> Color(0xFF94A3B8).copy(alpha = 0.45f)
+    }
+    Box(
+        modifier = Modifier
+            .height(28.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(containerColor)
+            .border(1.dp, borderColor, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = contentColor,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1
+        )
     }
 }
 
@@ -1051,14 +1225,19 @@ private fun GridPresetPillRow(
 private fun LevelBadgePreview(
     level: String,
     resolvedColors: ResolvedWidgetColors,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fontSizeSp: Float = 10f
 ) {
     Text(
         text = level,
         color = Color(WidgetSurfaceRenderer.applyAlpha(resolvedColors.accentColorArgb, 0.85f)),
-        fontSize = 10.sp,
-        fontWeight = FontWeight.SemiBold,
-        letterSpacing = 0.6.sp,
+        style = TextStyle(
+            fontSize = fontSizeSp.sp,
+            lineHeight = (fontSizeSp + 1f).sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.6.sp,
+            platformStyle = PlatformTextStyle(includeFontPadding = false)
+        ),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
@@ -1072,7 +1251,8 @@ private fun PinyinPreviewText(
     resolvedColors: ResolvedWidgetColors,
     fontSizeSp: Float,
     maxLines: Int,
-    textAlign: TextAlign = TextAlign.Center
+    textAlign: TextAlign = TextAlign.Center,
+    lineHeightSp: Float = fontSizeSp + 2f
 ) {
     val colorizePinyin = config.toneColorTarget == ToneColorTarget.PINYIN_ONLY ||
         config.toneColorTarget == ToneColorTarget.BOTH
@@ -1092,8 +1272,12 @@ private fun PinyinPreviewText(
         }
         Text(
             text = annotated,
-            fontSize = fontSizeSp.sp,
-            fontWeight = FontWeight.Medium,
+            style = TextStyle(
+                fontSize = fontSizeSp.sp,
+                lineHeight = lineHeightSp.sp,
+                fontWeight = FontWeight.Medium,
+                platformStyle = PlatformTextStyle(includeFontPadding = false)
+            ),
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             textAlign = textAlign
@@ -1102,8 +1286,12 @@ private fun PinyinPreviewText(
         Text(
             text = pinyin,
             color = Color(resolvedColors.pinyinColorArgb),
-            fontSize = fontSizeSp.sp,
-            fontWeight = FontWeight.Medium,
+            style = TextStyle(
+                fontSize = fontSizeSp.sp,
+                lineHeight = lineHeightSp.sp,
+                fontWeight = FontWeight.Medium,
+                platformStyle = PlatformTextStyle(includeFontPadding = false)
+            ),
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             textAlign = textAlign
@@ -1152,11 +1340,12 @@ private fun PreviewActionIcon(
     contentDescription: String,
     tint: Color,
     sizeDp: Float,
+    paddingDp: Float = 3f,
     onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .size((sizeDp + 6f).dp)
+            .size((sizeDp + paddingDp * 2f).dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center

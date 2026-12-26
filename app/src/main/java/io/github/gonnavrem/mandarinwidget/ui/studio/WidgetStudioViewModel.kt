@@ -14,7 +14,10 @@ import io.github.gonnavrem.mandarinwidget.domain.model.WidgetConfig
 import io.github.gonnavrem.mandarinwidget.domain.model.WidgetInstanceState
 import io.github.gonnavrem.mandarinwidget.domain.model.WidgetTemplate
 import io.github.gonnavrem.mandarinwidget.widget.CardTapOutcome
+import io.github.gonnavrem.mandarinwidget.widget.LauncherGridCalibration
+import io.github.gonnavrem.mandarinwidget.widget.LauncherGridEstimator
 import io.github.gonnavrem.mandarinwidget.widget.MandarinWidgetProvider
+import io.github.gonnavrem.mandarinwidget.widget.ResolvedWidgetSizeDp
 import io.github.gonnavrem.mandarinwidget.widget.WidgetInteractionLogic
 import io.github.gonnavrem.mandarinwidget.widget.WidgetRotationWorker
 import io.github.gonnavrem.mandarinwidget.widget.WidgetTtsSpeaker
@@ -54,6 +57,9 @@ data class WidgetStudioUiState(
     val previewRevealStage: Int = 0,
     val previewRecentIds: List<Long> = emptyList(),
     val gridPreset: GridPreset = GridPreset.GRID_2X2,
+    val activeWidgetActualSizeDp: ResolvedWidgetSizeDp? = null,
+    val useActualWidgetSize: Boolean = false,
+    val launcherCalibration: LauncherGridCalibration? = null,
     val backdrop: PreviewBackdrop = PreviewBackdrop.LIGHT_HOME,
     val activeTab: StudioEditorTab = StudioEditorTab.CONTENT,
     val listsWithStructure: List<VocabListWithStructure> = emptyList(),
@@ -65,7 +71,12 @@ data class WidgetStudioUiState(
 
 class WidgetStudioViewModel(
     private val repository: MandarinRepository,
-    initialConfigureWidgetId: Int? = null
+    initialConfigureWidgetId: Int? = null,
+    private val resolveWidgetSizeDp: (Int) -> ResolvedWidgetSizeDp? = { null },
+    private val resolvePortraitScreenSizeDp: () -> Pair<Float, Float> = {
+        LauncherGridEstimator.DEFAULT_PORTRAIT_SCREEN_WIDTH_DP to
+            LauncherGridEstimator.DEFAULT_PORTRAIT_SCREEN_HEIGHT_DP
+    }
 ) : ViewModel() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -76,12 +87,18 @@ class WidgetStudioViewModel(
                 StudioTargetMode.ConfigureWidget(initialConfigureWidgetId)
             } else {
                 StudioTargetMode.NewDraft
-            }
+            },
+            launcherCalibration = repository.currentLauncherGridCalibration()
         )
     )
     val uiState: StateFlow<WidgetStudioUiState> = _uiState.asStateFlow()
 
     init {
+        scope.launch {
+            repository.launcherGridCalibration.collect { calibration ->
+                _uiState.update { it.copy(launcherCalibration = calibration) }
+            }
+        }
         scope.launch {
             withContext(Dispatchers.IO) {
                 repository.ensureSeededBlocking()
@@ -97,21 +114,47 @@ class WidgetStudioViewModel(
         }
     }
 
+    private fun currentEstimatedPresetSizes(
+        calibration: LauncherGridCalibration? = _uiState.value.launcherCalibration
+    ): Map<GridPreset, ResolvedWidgetSizeDp> {
+        val (screenW, screenH) = resolvePortraitScreenSizeDp()
+        return LauncherGridEstimator.estimateAllPresets(
+            calibration = calibration,
+            screenWidthDp = screenW,
+            screenHeightDp = screenH
+        )
+    }
+
     private suspend fun loadWidgetForConfigure(widgetId: Int) {
         val existing = withContext(Dispatchers.IO) {
             repository.getWidgetInstance(widgetId)
         }
+        val actualSize = resolveWidgetSizeDp(widgetId)
+        val presetSizes = currentEstimatedPresetSizes()
         if (existing != null) {
             val existingWord = existing.currentWordId?.let { wordId ->
                 withContext(Dispatchers.IO) { repository.getWordById(wordId) }
             }
-            _uiState.update {
-                it.copy(
+            _uiState.update { state ->
+                StudioPreviewSizeLogic.applyActiveWidgetSelection(
+                    state = state.copy(
+                        config = existing.config,
+                        previewWord = existingWord,
+                        previewRevealStage = 0,
+                        previewRecentIds = existing.recentWordIds
+                    ),
                     mode = StudioTargetMode.ConfigureWidget(widgetId),
-                    config = existing.config,
-                    previewWord = existingWord,
-                    previewRevealStage = 0,
-                    previewRecentIds = existing.recentWordIds
+                    actualSizeDp = actualSize,
+                    presetSizes = presetSizes
+                )
+            }
+        } else {
+            _uiState.update { state ->
+                StudioPreviewSizeLogic.applyActiveWidgetSelection(
+                    state = state,
+                    mode = StudioTargetMode.ConfigureWidget(widgetId),
+                    actualSizeDp = actualSize,
+                    presetSizes = presetSizes
                 )
             }
         }
@@ -165,8 +208,12 @@ class WidgetStudioViewModel(
                 is StudioTargetMode.EditingWidget -> snapshot.activeWidgets.any { it.widgetId == mode.widgetId }
                 else -> true
             }
-            state.copy(
-                mode = if (modeStillValid) state.mode else StudioTargetMode.NewDraft,
+            val nextBase = if (modeStillValid) {
+                state
+            } else {
+                StudioPreviewSizeLogic.applySelectNewDraft(state)
+            }
+            nextBase.copy(
                 listsWithStructure = snapshot.lists,
                 activeWidgets = snapshot.activeWidgets,
                 templates = snapshot.templates,
@@ -177,10 +224,32 @@ class WidgetStudioViewModel(
         }
     }
 
+    fun refreshActiveWidgetSize() {
+        val widgetId = when (val mode = _uiState.value.mode) {
+            is StudioTargetMode.EditingWidget -> mode.widgetId
+            is StudioTargetMode.ConfigureWidget -> mode.widgetId
+            StudioTargetMode.NewDraft -> return
+        }
+        val refreshedSize = resolveWidgetSizeDp(widgetId)
+        val presetSizes = currentEstimatedPresetSizes()
+        _uiState.update { state ->
+            val currentModeId = when (val mode = state.mode) {
+                is StudioTargetMode.EditingWidget -> mode.widgetId
+                is StudioTargetMode.ConfigureWidget -> mode.widgetId
+                StudioTargetMode.NewDraft -> null
+            }
+            if (currentModeId != widgetId) return@update state
+            StudioPreviewSizeLogic.applyRefreshedActiveWidgetSize(
+                state = state,
+                refreshedSizeDp = refreshedSize,
+                presetSizes = presetSizes
+            )
+        }
+    }
+
     fun selectNewDraft() {
-        _uiState.update {
-            it.copy(
-                mode = StudioTargetMode.NewDraft,
+        _uiState.update { state ->
+            StudioPreviewSizeLogic.applySelectNewDraft(state).copy(
                 config = WidgetConfig(),
                 previewRevealStage = 0,
                 previewRecentIds = emptyList()
@@ -191,17 +260,23 @@ class WidgetStudioViewModel(
 
     fun selectActiveWidget(widgetId: Int) {
         val instance = _uiState.value.activeWidgets.firstOrNull { it.widgetId == widgetId } ?: return
+        val actualSize = resolveWidgetSizeDp(widgetId)
+        val presetSizes = currentEstimatedPresetSizes()
         scope.launch {
             val word = instance.currentWordId?.let { id ->
                 withContext(Dispatchers.IO) { repository.getWordById(id) }
             }
-            _uiState.update {
-                it.copy(
+            _uiState.update { state ->
+                StudioPreviewSizeLogic.applyActiveWidgetSelection(
+                    state = state.copy(
+                        config = instance.config,
+                        previewWord = word,
+                        previewRevealStage = 0,
+                        previewRecentIds = instance.recentWordIds
+                    ),
                     mode = StudioTargetMode.EditingWidget(widgetId),
-                    config = instance.config,
-                    previewWord = word,
-                    previewRevealStage = 0,
-                    previewRecentIds = instance.recentWordIds
+                    actualSizeDp = actualSize,
+                    presetSizes = presetSizes
                 )
             }
             recomputePoolAndPreview(forceNewWord = word == null)
@@ -272,7 +347,11 @@ class WidgetStudioViewModel(
     }
 
     fun setGridPreset(preset: GridPreset) {
-        _uiState.update { it.copy(gridPreset = preset) }
+        _uiState.update { StudioPreviewSizeLogic.applySelectGridPreset(it, preset) }
+    }
+
+    fun useActualWidgetSize() {
+        _uiState.update { StudioPreviewSizeLogic.applyUseActualWidgetSize(it) }
     }
 
     fun setBackdrop(backdrop: PreviewBackdrop) {
@@ -367,6 +446,9 @@ class WidgetStudioViewModel(
                     recentWordIds = existing?.recentWordIds ?: state.previewRecentIds
                 )
                 repository.upsertWidgetInstance(updated)
+                if (existing == null) {
+                    MandarinWidgetProvider.markWidgetNewlyCreated(widgetId, now)
+                }
                 MandarinWidgetProvider.updateWidget(context, widgetId)
                 WidgetRotationWorker.syncSchedule(context, repository.getAllWidgetInstances())
             }

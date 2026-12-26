@@ -30,12 +30,12 @@ private val sizePreviewSampleWord = VocabWord(
     id = 1L,
     listId = BuiltinListIds.HSK3,
     level = "HSK 4",
-    simplified = "一举两得",
-    traditional = "一舉兩得",
-    pinyin = "yī jǔ liǎng dé",
-    pinyinNumeric = "yi1 ju3 liang3 de2",
-    meanings = listOf("to kill two birds with one stone"),
-    primaryMeaning = "to kill two birds with one stone"
+    simplified = "普通话",
+    traditional = "普通話",
+    pinyin = "pǔtōnghuà",
+    pinyinNumeric = "pu3tong1hua4",
+    meanings = listOf("Mandarin Chinese", "standard Chinese"),
+    primaryMeaning = "Mandarin Chinese; standard Chinese"
 )
 
 private val LightHomeBackdrop = Brush.linearGradient(

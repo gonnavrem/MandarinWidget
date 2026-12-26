@@ -3,6 +3,8 @@ package io.github.gonnavrem.mandarinwidget.ui.studio
 import io.github.gonnavrem.mandarinwidget.data.repository.ListStructure
 import io.github.gonnavrem.mandarinwidget.domain.model.SelectedListScope
 import io.github.gonnavrem.mandarinwidget.domain.model.WidgetBreakpoint
+import io.github.gonnavrem.mandarinwidget.widget.LauncherGridEstimator
+import io.github.gonnavrem.mandarinwidget.widget.ResolvedWidgetSizeDp
 import io.github.gonnavrem.mandarinwidget.widget.WidgetInteractionLogic
 import kotlin.math.hypot
 
@@ -41,17 +43,39 @@ object GridSnapCalculator {
     val minHeightDp: Float = GridPreset.GRID_2X1.heightDp - 12f
     val maxHeightDp: Float = GridPreset.GRID_4X3.heightDp + 24f
 
-    fun clampSize(widthDp: Float, heightDp: Float): Pair<Float, Float> {
-        return widthDp.coerceIn(minWidthDp, maxWidthDp) to heightDp.coerceIn(minHeightDp, maxHeightDp)
+    fun clampSize(
+        widthDp: Float,
+        heightDp: Float,
+        presetSizes: Map<GridPreset, ResolvedWidgetSizeDp>? = null
+    ): Pair<Float, Float> {
+        if (presetSizes.isNullOrEmpty()) {
+            return widthDp.coerceIn(minWidthDp, maxWidthDp) to heightDp.coerceIn(minHeightDp, maxHeightDp)
+        }
+        val dynamicMinW = (presetSizes.values.minOf { it.widthDp } - 16f).coerceAtLeast(80f)
+        val dynamicMaxW = (presetSizes.values.maxOf { it.widthDp } + 24f)
+            .coerceAtMost(LauncherGridEstimator.MAX_WIDGET_WIDTH_DP)
+            .coerceAtLeast(dynamicMinW)
+        val dynamicMinH = (presetSizes.values.minOf { it.heightDp } - 12f)
+            .coerceAtLeast(LauncherGridEstimator.MIN_WIDGET_HEIGHT_DP)
+        val dynamicMaxH = (presetSizes.values.maxOf { it.heightDp } + 24f)
+            .coerceAtMost(LauncherGridEstimator.MAX_WIDGET_HEIGHT_DP)
+            .coerceAtLeast(dynamicMinH)
+        return widthDp.coerceIn(dynamicMinW, dynamicMaxW) to heightDp.coerceIn(dynamicMinH, dynamicMaxH)
     }
 
     /**
      * Snaps an arbitrary preview dimension (in dp) to the nearest of the 7 valid grid presets.
      */
-    fun snapToNearest(widthDp: Float, heightDp: Float): GridPreset {
-        val (clampedW, clampedH) = clampSize(widthDp, heightDp)
+    fun snapToNearest(
+        widthDp: Float,
+        heightDp: Float,
+        presetSizes: Map<GridPreset, ResolvedWidgetSizeDp>? = null
+    ): GridPreset {
+        val (clampedW, clampedH) = clampSize(widthDp, heightDp, presetSizes)
         return GridPreset.entries.minBy { preset ->
-            hypot((clampedW - preset.widthDp).toDouble(), (clampedH - preset.heightDp).toDouble())
+            val target = presetSizes?.get(preset)
+                ?: ResolvedWidgetSizeDp(preset.widthDp, preset.heightDp)
+            hypot((clampedW - target.widthDp).toDouble(), (clampedH - target.heightDp).toDouble())
         }
     }
 
@@ -61,11 +85,118 @@ object GridSnapCalculator {
     fun snapFromDrag(
         startPreset: GridPreset,
         deltaWidthDp: Float,
-        deltaHeightDp: Float
+        deltaHeightDp: Float,
+        presetSizes: Map<GridPreset, ResolvedWidgetSizeDp>? = null
     ): GridPreset {
+        val start = presetSizes?.get(startPreset)
+            ?: ResolvedWidgetSizeDp(startPreset.widthDp, startPreset.heightDp)
         return snapToNearest(
-            widthDp = startPreset.widthDp + deltaWidthDp,
-            heightDp = startPreset.heightDp + deltaHeightDp
+            widthDp = start.widthDp + deltaWidthDp,
+            heightDp = start.heightDp + deltaHeightDp,
+            presetSizes = presetSizes
+        )
+    }
+}
+
+/**
+ * Pure state-transition helpers governing active-widget exact preview sizing vs. preset sizing
+ * in [WidgetStudioUiState]. Shared between [WidgetStudioViewModel] and JVM unit tests.
+ */
+object StudioPreviewSizeLogic {
+
+    fun applyActiveWidgetSelection(
+        state: WidgetStudioUiState,
+        mode: StudioTargetMode,
+        actualSizeDp: ResolvedWidgetSizeDp?,
+        presetSizes: Map<GridPreset, ResolvedWidgetSizeDp>
+    ): WidgetStudioUiState {
+        val snappedPreset = if (actualSizeDp != null) {
+            GridSnapCalculator.snapToNearest(actualSizeDp.widthDp, actualSizeDp.heightDp, presetSizes)
+        } else {
+            state.gridPreset
+        }
+        return state.copy(
+            mode = mode,
+            gridPreset = snappedPreset,
+            activeWidgetActualSizeDp = actualSizeDp,
+            useActualWidgetSize = actualSizeDp != null
+        )
+    }
+
+    fun applySelectNewDraft(state: WidgetStudioUiState): WidgetStudioUiState {
+        return state.copy(
+            mode = StudioTargetMode.NewDraft,
+            activeWidgetActualSizeDp = null,
+            useActualWidgetSize = false
+        )
+    }
+
+    fun applySelectGridPreset(
+        state: WidgetStudioUiState,
+        preset: GridPreset
+    ): WidgetStudioUiState {
+        return state.copy(
+            gridPreset = preset,
+            useActualWidgetSize = false
+        )
+    }
+
+    fun applyUseActualWidgetSize(state: WidgetStudioUiState): WidgetStudioUiState {
+        return if (state.activeWidgetActualSizeDp != null) {
+            state.copy(useActualWidgetSize = true)
+        } else {
+            state
+        }
+    }
+
+    fun applyRefreshedActiveWidgetSize(
+        state: WidgetStudioUiState,
+        refreshedSizeDp: ResolvedWidgetSizeDp?,
+        presetSizes: Map<GridPreset, ResolvedWidgetSizeDp>
+    ): WidgetStudioUiState {
+        val nextUseActual = when {
+            refreshedSizeDp == null -> false
+            state.activeWidgetActualSizeDp == null -> true
+            else -> state.useActualWidgetSize
+        }
+        val snappedPreset = if (refreshedSizeDp != null && nextUseActual) {
+            GridSnapCalculator.snapToNearest(
+                refreshedSizeDp.widthDp,
+                refreshedSizeDp.heightDp,
+                presetSizes
+            )
+        } else {
+            state.gridPreset
+        }
+        return state.copy(
+            activeWidgetActualSizeDp = refreshedSizeDp,
+            useActualWidgetSize = nextUseActual,
+            gridPreset = snappedPreset
+        )
+    }
+
+    fun resolvePreviewDimensions(
+        useActualWidgetSize: Boolean,
+        activeWidgetActualSizeDp: ResolvedWidgetSizeDp?,
+        gridPreset: GridPreset,
+        presetSizes: Map<GridPreset, ResolvedWidgetSizeDp>
+    ): ResolvedWidgetSizeDp {
+        if (useActualWidgetSize && activeWidgetActualSizeDp != null) {
+            return activeWidgetActualSizeDp
+        }
+        return presetSizes[gridPreset]
+            ?: ResolvedWidgetSizeDp(gridPreset.widthDp, gridPreset.heightDp)
+    }
+
+    fun resolvePreviewDimensions(
+        state: WidgetStudioUiState,
+        presetSizes: Map<GridPreset, ResolvedWidgetSizeDp>
+    ): ResolvedWidgetSizeDp {
+        return resolvePreviewDimensions(
+            useActualWidgetSize = state.useActualWidgetSize,
+            activeWidgetActualSizeDp = state.activeWidgetActualSizeDp,
+            gridPreset = state.gridPreset,
+            presetSizes = presetSizes
         )
     }
 }

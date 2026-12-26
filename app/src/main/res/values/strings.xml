@@ -37,6 +37,8 @@
     <string name="studio_breakpoint_square">Square</string>
     <string name="studio_breakpoint_expanded">Expanded</string>
     <string name="studio_size_badge">%1$s · %2$s (%3$d×%4$d dp)</string>
+    <string name="studio_size_badge_actual">Actual · %1$s (%2$d×%3$d dp)</string>
+    <string name="studio_size_actual_pill">Actual</string>
     <string name="studio_cd_resize_handle">Drag to resize widget preview</string>
     <string name="studio_preview_tap_opened">Tap opens Word Detail / Dictionary on Home Screen</string>
     <string name="studio_preview_known_simulated">Marked known in preview — showing next word</string>

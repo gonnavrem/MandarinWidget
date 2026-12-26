@@ -3,6 +3,8 @@
     android:configure="io.github.gonnavrem.mandarinwidget.ui.configure.WidgetConfigureActivity"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_layout_square"
+    android:maxResizeHeight="280dp"
+    android:maxResizeWidth="420dp"
     android:minHeight="40dp"
     android:minResizeHeight="40dp"
     android:minResizeWidth="110dp"

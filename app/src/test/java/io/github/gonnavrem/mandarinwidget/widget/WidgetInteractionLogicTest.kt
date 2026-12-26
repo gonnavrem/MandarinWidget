@@ -17,21 +17,47 @@ class WidgetInteractionLogicTest {
 
     @Test
     fun resolveBreakpoint_mapsAllBoundaryPairsAccurately() {
-        // COMPACT: w <= 160 && h <= 95
+        // COMPACT: w <= 160 && h <= 120
         assertEquals(WidgetBreakpoint.COMPACT, WidgetInteractionLogic.resolveBreakpoint(110f, 50f))
-        assertEquals(WidgetBreakpoint.COMPACT, WidgetInteractionLogic.resolveBreakpoint(160f, 95f))
+        assertEquals(WidgetBreakpoint.COMPACT, WidgetInteractionLogic.resolveBreakpoint(160f, 120f))
 
-        // WIDE_STRIP: w > 160 && h <= 95
-        assertEquals(WidgetBreakpoint.WIDE_STRIP, WidgetInteractionLogic.resolveBreakpoint(160.1f, 95f))
-        assertEquals(WidgetBreakpoint.WIDE_STRIP, WidgetInteractionLogic.resolveBreakpoint(320f, 60f))
+        // WIDE_STRIP: w > 160 && h <= 120
+        assertEquals(WidgetBreakpoint.WIDE_STRIP, WidgetInteractionLogic.resolveBreakpoint(160.1f, 120f))
+        assertEquals(WidgetBreakpoint.WIDE_STRIP, WidgetInteractionLogic.resolveBreakpoint(320f, 108f))
 
-        // SQUARE: w <= 190 && h > 95
-        assertEquals(WidgetBreakpoint.SQUARE, WidgetInteractionLogic.resolveBreakpoint(160f, 95.1f))
-        assertEquals(WidgetBreakpoint.SQUARE, WidgetInteractionLogic.resolveBreakpoint(190f, 180f))
+        // SQUARE: w <= 210 && h > 120
+        assertEquals(WidgetBreakpoint.SQUARE, WidgetInteractionLogic.resolveBreakpoint(160f, 120.1f))
+        assertEquals(WidgetBreakpoint.SQUARE, WidgetInteractionLogic.resolveBreakpoint(210f, 190f))
 
-        // EXPANDED_CARD: w > 190 && h > 95
-        assertEquals(WidgetBreakpoint.EXPANDED_CARD, WidgetInteractionLogic.resolveBreakpoint(190.1f, 95.1f))
+        // EXPANDED_CARD: w > 210 && h > 120
+        assertEquals(WidgetBreakpoint.EXPANDED_CARD, WidgetInteractionLogic.resolveBreakpoint(210.1f, 120.1f))
         assertEquals(WidgetBreakpoint.EXPANDED_CARD, WidgetInteractionLogic.resolveBreakpoint(320f, 220f))
+    }
+
+    @Test
+    fun resolveLayoutMetrics_adaptsHanziHeightAndMeaningLinesConsistently() {
+        val fullConfig = WidgetConfig(displayMode = DisplayMode.FULL_CARD)
+        val hiddenConfig = WidgetConfig(displayMode = DisplayMode.HIDDEN_PROGRESSIVE)
+
+        val squareFull = WidgetInteractionLogic.resolveLayoutMetrics(
+            WidgetBreakpoint.SQUARE, 164f, 160f, fullConfig, revealStage = 0
+        )
+        val squareHidden = WidgetInteractionLogic.resolveLayoutMetrics(
+            WidgetBreakpoint.SQUARE, 164f, 160f, hiddenConfig, revealStage = 0
+        )
+        assertEquals(38f, squareFull.hanziMaxHeightDp, 0.001f)
+        assertEquals(50f, squareHidden.hanziMaxHeightDp, 0.001f)
+
+        val expandedShort = WidgetInteractionLogic.resolveLayoutMetrics(
+            WidgetBreakpoint.EXPANDED_CARD, 312f, 168f, fullConfig, revealStage = 0
+        )
+        val expandedTall = WidgetInteractionLogic.resolveLayoutMetrics(
+            WidgetBreakpoint.EXPANDED_CARD, 312f, 240f, hiddenConfig, revealStage = 0
+        )
+        assertEquals(54f, expandedShort.hanziMaxHeightDp, 0.001f)
+        assertEquals(2, expandedShort.meaningMaxLines)
+        assertEquals(68f, expandedTall.hanziMaxHeightDp, 0.001f)
+        assertEquals(3, expandedTall.meaningMaxLines)
     }
 
     @Test
@@ -220,5 +246,17 @@ class WidgetInteractionLogicTest {
             WidgetInteractionLogic.hanziScaleBoost(DisplayMode.HIDDEN_PROGRESSIVE, 2, WidgetBreakpoint.SQUARE),
             0.001f
         )
+    }
+
+    @Test
+    fun resolveSingleRowActionSpacers_coversAllVisibilityCombinations() {
+        assertEquals(true to true, WidgetInteractionLogic.resolveSingleRowActionSpacers(true, true, true))
+        assertEquals(true to false, WidgetInteractionLogic.resolveSingleRowActionSpacers(true, true, false))
+        assertEquals(true to false, WidgetInteractionLogic.resolveSingleRowActionSpacers(true, false, true))
+        assertEquals(false to false, WidgetInteractionLogic.resolveSingleRowActionSpacers(true, false, false))
+        assertEquals(false to true, WidgetInteractionLogic.resolveSingleRowActionSpacers(false, true, true))
+        assertEquals(false to false, WidgetInteractionLogic.resolveSingleRowActionSpacers(false, true, false))
+        assertEquals(false to false, WidgetInteractionLogic.resolveSingleRowActionSpacers(false, false, true))
+        assertEquals(false to false, WidgetInteractionLogic.resolveSingleRowActionSpacers(false, false, false))
     }
 }
